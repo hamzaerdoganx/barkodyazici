@@ -236,6 +236,43 @@
       <div class="flex flex-wrap items-center gap-2">
         <!-- Etiket Boyutu Seçici -->
         <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
+          <span class="pl-2 font-bold text-slate-600 hidden xl:inline">Ölçü:</span>
+          <select id="size-preset" class="bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer">
+            <option value="70x44" selected>70 × 44 mm (ERD)</option>
+            <option value="64x38">64 × 38 mm</option>
+            <option value="60x40">60 × 40 mm</option>
+            <option value="50x30">50 × 30 mm</option>
+            <option value="80x50">80 × 50 mm</option>
+            <option value="100x50">100 × 50 mm</option>
+            <option value="100x100">100 × 100 mm (Kargo)</option>
+            <option value="custom">Özel Ölçü...</option>
+          </select>
+          <div id="custom-size-inputs" class="hidden items-center gap-1 pr-1">
+            <input type="number" id="custom-w" value="70" min="20" max="210" class="w-14 bg-white border border-slate-300 rounded-lg px-1.5 py-1 text-center font-bold" title="Genişlik (mm)" />
+            <span class="text-slate-400 font-bold">×</span>
+            <input type="number" id="custom-h" value="44" min="15" max="297" class="w-14 bg-white border border-slate-300 rounded-lg px-1.5 py-1 text-center font-bold" title="Yükseklik (mm)" />
+            <span class="text-slate-500 font-semibold">mm</span>
+          </div>
+        </div>
+
+        <!-- PDF İndir Butonu -->
+        <button id="btn-pdf-main" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer" title="Tüm seçili etiketleri yüksek kaliteli PDF olarak indir">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
+          </svg>
+          <span>PDF İndir</span>
+        </button>
+
+        <!-- PC Yazıcıya Gönder (Ctrl+P) -->
+        <button id="btn-print-main" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer" title="Doğrudan PC Yazıcısına Gönder (Kısayol: Ctrl + P)">
+          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
+            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
+          </svg>
+          <span id="btn-print-label">Yazdır</span>
+        </button>
+      </div>
+    </div>
+
     <!-- 6 ANA MOD SEKMESİ -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
       <div class="flex items-center justify-between border-t border-slate-100 pt-1.5 min-w-max gap-3">
@@ -1010,15 +1047,19 @@ EDİNİZ</textarea>
         <section id="panel-remote" class="mode-panel hidden space-y-5">
 
           <!-- Nasıl Çalışır Özet Kartı -->
-          <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm space-y-2">
+          <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm space-y-2.5">
             <div class="flex items-center gap-2">
               <span class="px-2 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-black uppercase">Canlı P2P Köprü</span>
-              <h2 class="text-sm font-extrabold">Telefondan PC Yazıcısına Anında Uzaktan Yazdırma</h2>
+              <h2 class="text-sm font-extrabold">Telefondan PC Yazıcısına Canlı Bağlantı Nasıl Çalışır?</h2>
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">
-              <strong>1. Adım (PC):</strong> Termal yazıcıya bağlı bilgisayarda aşağıdan <strong>PC Yazıcı İstasyonunu Başlat</strong>'a tıklayın.<br/>
-              <strong>2. Adım (Telefon):</strong> Telefondan siteyi açın, PC'deki 6 haneli kodu girin (veya QR kodu okutun). Bağlandıktan sonra hangi sekmede olursanız olun <strong>Yazdır</strong>'a bastığınızda etiket anında PC'deki yazıcıdan çıkar!
+              <strong>1. Siteyi Yayınlayın:</strong> Bu tek HTML dosyasını ücretsiz <strong>Netlify Drop</strong> (app.netlify.com/drop) veya <strong>GitHub Pages</strong>'e yükleyip bir <code class="bg-slate-700 px-1 py-0.5 rounded text-emerald-300">https://...</code> adresi alın (aynı Wi-Fi gerekmez, mobil veriyle bile çalışır).<br/>
+              <strong>2. PC'de Açın:</strong> Yazıcıya bağlı bilgisayarda bu linki açıp aşağıdan <strong>İstasyonu Başlat</strong>'a basın.<br/>
+              <strong>3. Telefondan Bağlanın:</strong> Telefonda aynı linki açıp PC'deki 6 haneli kodu girin veya QR kodu okutun. Bağlandıktan sonra telefondan <strong>Yazdır / PC'ye Gönder</strong> dediğiniz anda etiket doğrudan PC'deki termal yazıcıya gider!
             </p>
+            <div id="remote-hosting-tip" class="hidden bg-amber-500/20 border border-amber-400/40 rounded-xl p-2.5 text-[11px] text-amber-100 font-semibold">
+              ⚠️ Şu an yerel dosya / önizleme ortamındasınız. Telefonunuzdan bu sayfaya ulaşabilmek ve kamera izni alabilmek için dosyayı bilgisayarınıza indirip <strong>app.netlify.com/drop</strong> adresine sürükleyerek 10 saniyede kalıcı HTTPS linki oluşturabilirsiniz.
+            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1052,9 +1093,14 @@ EDİNİZ</textarea>
                     <p class="text-[10px] font-extrabold text-slate-500 uppercase">Bağlantı Kodu (PIN)</p>
                     <p id="remote-host-pin-display" class="text-2xl font-mono font-black tracking-widest text-slate-900">------</p>
                   </div>
-                  <button type="button" id="btn-copy-remote-pin" class="text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 px-3 py-1.5 rounded-lg cursor-pointer">
-                    Kopyala
-                  </button>
+                  <div class="flex flex-col gap-1">
+                    <button type="button" id="btn-copy-remote-pin" class="text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 px-3 py-1 rounded-lg cursor-pointer">
+                      Kodu Kopyala
+                    </button>
+                    <button type="button" id="btn-copy-remote-link" class="text-[11px] font-bold bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 px-3 py-1 rounded-lg cursor-pointer">
+                      🔗 Linki Kopyala
+                    </button>
+                  </div>
                 </div>
 
                 <div class="flex items-center gap-3 bg-white border border-slate-200 rounded-xl p-3">
@@ -1075,8 +1121,13 @@ EDİNİZ</textarea>
                   ⚡ Gelen etiketleri otomatik yazdır (window.print)
                 </label>
 
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed">
-                  <strong>Sıfır Tıklama (Sessiz Baskı) İpucu:</strong> Normal Chrome'da baskı geldiğinde yazdırma penceresi açılır. Bilgisayara hiç dokunmadan anında kağıt çıkması için Chrome kısayoluna <code class="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">--kiosk-printing</code> eklemeniz yeterlidir.
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed space-y-2.5">
+                  <div>
+                    <strong>⚡ Canlı / Sıfır Tıklama (Sessiz Baskı) Modu:</strong> Normal Chrome'da baskı geldiğinde onay penceresi çıkar. Telefondan bastığınız anda PC'ye hiç dokunmadan kağıt çıkması için aşağıdaki başlatıcıyı indirip PC'de çift tıklayın (Chrome'u özel <code class="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">--kiosk-printing</code> profiliyle açar ve istasyonu otomatik başlatır):
+                  </div>
+                  <button type="button" id="btn-download-kiosk-bat" class="w-full text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white py-2 px-3 rounded-lg transition cursor-pointer">
+                    ⬇ PC Canlı Yazıcı Başlatıcı (.bat) İndir
+                  </button>
                 </div>
               </div>
 
@@ -1145,6 +1196,118 @@ EDİNİZ</textarea>
           </div>
         </section>
 
+      </div>
+
+      <!-- ========================================================= -->
+      <!-- SAĞ KOLON: CANLI GERÇEK ÖLÇEKLİ ÖNİZLEME (5/12)           -->
+      <!-- ========================================================= -->
+      <div class="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
+        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+          <!-- Önizleme Üst Bar -->
+          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">Canlı Etiket Önizleme</h3>
+              <p id="preview-dim-text" class="text-[11px] font-bold text-slate-500">70 × 44 mm • Birebir Oran</p>
+            </div>
+            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-bold">
+              <button type="button" data-zoom="1" class="zoom-btn px-2 py-1 rounded bg-white shadow-sm text-slate-900 cursor-pointer">100%</button>
+              <button type="button" data-zoom="1.3" class="zoom-btn px-2 py-1 rounded text-slate-600 hover:text-slate-900 cursor-pointer">130%</button>
+              <button type="button" data-zoom="1.6" class="zoom-btn px-2 py-1 rounded text-slate-600 hover:text-slate-900 cursor-pointer">160%</button>
+            </div>
+          </div>
+
+          <!-- Etiket Sahnesi -->
+          <div class="preview-stage p-6 sm:p-8 flex items-center justify-center min-h-[260px] overflow-auto">
+            <div id="preview-zoom-wrapper" class="transition-transform duration-200 origin-center">
+              <div id="live-preview-container" class="shadow-lg ring-1 ring-slate-300 rounded-[2px] bg-white">
+                <!-- Canlı etiket burada oluşturulur -->
+              </div>
+            </div>
+          </div>
+
+          <!-- BARKOD SERBEST GEZME & YAZI BÜYÜTME KONTROL ÇUBUĞU -->
+          <div id="bc-inspector-bar" class="px-4 py-3 bg-blue-50/70 border-t border-blue-100 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-[11px] font-extrabold text-blue-900 flex items-center gap-1">
+                <span>✋ Serbest Gezme:</span>
+                <span class="font-semibold text-blue-700">Öğeyi sürükleyin veya seçip büyütün</span>
+              </span>
+              <button type="button" id="btn-bc-center-all" class="text-[11px] font-extrabold text-blue-700 hover:text-blue-900 bg-white border border-blue-200 px-2 py-0.5 rounded-md cursor-pointer" title="Tüm öğeleri yatayda tam ortala">
+                ↔ Tümünü Ortala
+              </button>
+            </div>
+
+            <!-- Öğe Seçim Hapları -->
+            <div id="bc-el-pills" class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <button type="button" data-el="name" class="bc-pill px-2.5 py-1 rounded-lg bg-slate-900 text-white cursor-pointer">Ürün Adı</button>
+              <button type="button" data-el="code" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Stok Kodu</button>
+              <button type="button" data-el="barcode" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Barkod / QR</button>
+              <button type="button" data-el="value" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Rakam</button>
+              <button type="button" data-el="note" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Ek Not</button>
+            </div>
+
+            <!-- Seçili Öğe Boyut & Konum Kontrolleri -->
+            <div class="flex flex-wrap items-center gap-2 text-xs pt-0.5">
+              <!-- Yazı Büyüt / Küçült (veya Barkod Boyutu) -->
+              <div class="flex items-center gap-1 bg-white border border-blue-200 rounded-lg p-1">
+                <button type="button" id="btn-el-smaller" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-black text-slate-800 cursor-pointer" title="Küçült">A-</button>
+                <span id="el-size-readout" class="px-1.5 font-extrabold text-slate-900 text-[11px] min-w-[46px] text-center">13.5 pt</span>
+                <button type="button" id="btn-el-bigger" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-black text-slate-800 cursor-pointer" title="Büyüt">A+</button>
+              </div>
+
+              <!-- X / Y Milimetre İnce Ayar -->
+              <div class="flex items-center gap-1 bg-white border border-blue-200 rounded-lg px-2 py-1 text-[11px] font-bold">
+                <span class="text-slate-500">X:</span>
+                <input type="number" id="el-pos-x" step="0.5" class="w-12 text-center font-extrabold text-slate-900 focus:outline-none" />
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-500">Y:</span>
+                <input type="number" id="el-pos-y" step="0.5" class="w-12 text-center font-extrabold text-slate-900 focus:outline-none" />
+                <span class="text-slate-400">mm</span>
+              </div>
+
+              <!-- Hızlı Ortala -->
+              <button type="button" id="btn-el-center-x" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-100 border border-blue-200 text-[11px] font-extrabold text-blue-800 cursor-pointer" title="Seçili öğeyi yatay ortala">
+                ↔ Ortala
+              </button>
+            </div>
+          </div>
+
+          <!-- Excel / Kuyruk Gezinme Çubuğu -->
+          <div id="preview-nav-bar" class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
+            <button id="btn-prev-item" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">← Önceki</button>
+            <span id="preview-item-index" class="font-extrabold text-slate-600">0 / 0</span>
+            <button id="btn-next-item" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Sonraki →</button>
+          </div>
+
+          <!-- Tekil Görsel İndir Çubuğu -->
+          <div class="px-4 py-2 bg-white border-t border-slate-100 flex items-center justify-between text-xs">
+            <span class="text-slate-400 font-medium">Bu etiketi görsel olarak kaydet:</span>
+            <button id="btn-download-png" class="text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-lg transition cursor-pointer">
+              ↓ PNG İndir (300 DPI)
+            </button>
+          </div>
+        </div>
+
+        <!-- Yazdırma & PDF Özet Kartı -->
+        <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm space-y-3">
+          <div>
+            <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Aktif Baskı Özeti</p>
+            <p id="print-summary-text" class="text-sm font-extrabold mt-0.5">Hazır • 0 Etiket</p>
+          </div>
+
+          <div class="grid grid-cols-2 gap-2">
+            <button id="btn-print-secondary" class="bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>🖨 Yazıcıdan Çıkar</span>
+            </button>
+            <button id="btn-pdf-secondary" class="bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+              <span>📄 PDF Olarak İndir</span>
+            </button>
+          </div>
+
+          <div class="text-[11px] text-slate-300 leading-relaxed border-t border-slate-800 pt-2.5">
+            <strong>PC Chrome Kısayolu:</strong> İstediğiniz an <kbd class="bg-slate-800 px-1.5 py-0.5 rounded text-white font-mono text-[10px]">Ctrl + P</kbd> tuşuna basarak doğrudan etiketleri yazıcıya gönderebilirsiniz. Ölçek: <strong>%100</strong>, Kenar Boşluğu: <strong>Yok</strong>, Kağıt: <strong class="text-white" id="tip-size-span">70 × 44 mm</strong>.
+          </div>
+        </div>
       </div>
 
     </div>
@@ -1309,7 +1472,10 @@ EDİNİZ</textarea>
           clientConn: null,
           connected: false,
           connectTimer: null,
+          heartbeatTimer: null,
           activePrintJobs: null,
+          printQueue: [],
+          isPrinting: false,
           lastRemoteJob: null,
           hostLog: [],
           clientLog: []
@@ -3392,6 +3558,10 @@ EDİNİZ</textarea>
           clearTimeout(state.remote.connectTimer);
           state.remote.connectTimer = null;
         }
+        if (state.remote.heartbeatTimer) {
+          clearInterval(state.remote.heartbeatTimer);
+          state.remote.heartbeatTimer = null;
+        }
         try {
           if (state.remote.clientConn) state.remote.clientConn.close();
         } catch (e) {}
@@ -3409,31 +3579,90 @@ EDİNİZ</textarea>
       function executeRemotePrintPayload(payload, forcePrint) {
         if (!payload || !Array.isArray(payload.jobs) || payload.jobs.length === 0) return;
 
+        const shouldAutoPrint = forcePrint || document.getElementById('remote-auto-print').checked;
+        state.remote.lastRemoteJob = payload.jobs[0];
+
         if (payload.labelW && payload.labelH) {
           updateLabelDimensions(payload.labelW, payload.labelH, false);
         }
-
-        state.remote.lastRemoteJob = payload.jobs[0];
-        state.remote.activePrintJobs = payload.jobs;
-        populatePrintArea();
-
         if (state.activeTab === 'remote') {
           renderActivePreview();
         }
 
-        const shouldAutoPrint = forcePrint || document.getElementById('remote-auto-print').checked;
-        if (shouldAutoPrint) {
-          const origTitle = document.title;
-          document.title = '';
+        if (!shouldAutoPrint) return;
+
+        // Ardışık gelen mobil baskıları sıraya alarak çakışmayı önle
+        state.remote.printQueue.push(payload);
+        processNextRemotePrint();
+      }
+
+      function processNextRemotePrint() {
+        if (state.remote.isPrinting || state.remote.printQueue.length === 0) return;
+        state.remote.isPrinting = true;
+        const payload = state.remote.printQueue.shift();
+
+        if (payload.labelW && payload.labelH) {
+          updateLabelDimensions(payload.labelW, payload.labelH, false);
+        }
+
+        state.remote.activePrintJobs = payload.jobs;
+        populatePrintArea();
+
+        const origTitle = document.title;
+        document.title = '';
+        setTimeout(() => {
+          window.print();
           setTimeout(() => {
-            window.print();
-            setTimeout(() => {
-              document.title = origTitle;
-              state.remote.activePrintJobs = null;
-            }, 600);
-          }, 120);
+            document.title = origTitle;
+            state.remote.activePrintJobs = null;
+            state.remote.isPrinting = false;
+            processNextRemotePrint();
+          }, 700);
+        }, 120);
+      }
+
+      // Windows PC İçin Tek Tıkla Sessiz Baskı (--kiosk-printing) Başlatıcı (.bat) Üretici
+      function downloadKioskLauncherBat() {
+        const isWeb = /^https?:$/i.test(location.protocol) && !location.href.startsWith('about:');
+        const targetUrl = isWeb
+          ? `${location.origin}${location.pathname}?host=1`
+          : 'https://BURAYA-NETLIFY-LINKINIZI-YAZIN.netlify.app/?host=1';
+
+        const batContent = [
+          '@echo off',
+          'chcp 65001 >nul',
+          'title ERD Canli Termal Yazici Istasyonu',
+          'echo ======================================================',
+          'echo   ERD CANLI TERMAL YAZICI (SESSIZ BASKI MODU)',
+          'echo ======================================================',
+          'echo.',
+          `set "TARGET_URL=${targetUrl}"`,
+          'set "CHROME_EXE="',
+          'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_EXE=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+          'if exist "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_EXE=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+          'if exist "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_EXE=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
+          'if "%CHROME_EXE%"=="" (',
+          '  echo HATA: Google Chrome bulunamadi!',
+          '  pause',
+          '  exit /b',
+          ')',
+          'echo Chrome sessiz yazdirma (--kiosk-printing) ile aciliyor...',
+          'start "" "%CHROME_EXE%" --kiosk-printing --user-data-dir="%LOCALAPPDATA%\\ERD_Canli_Yazici" "%TARGET_URL%"',
+          'exit'
+        ].join('\r\n');
+
+        const blob = new Blob([batContent], { type: 'application/octet-stream' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'ERD_Canli_Yazici_Baslat.bat';
+        a.click();
+        setTimeout(() => URL.revokeObjectURL(url), 1000);
+
+        if (!isWeb) {
+          showToast('.bat indirildi! İçindeki TARGET_URL satırına Netlify linkinizi yazıp kaydedin.', 'info');
         } else {
-          state.remote.activePrintJobs = null;
+          showToast('ERD_Canli_Yazici_Baslat.bat indirildi! PC\'de çift tıklayarak canlı yazıcıyı başlatın.', 'success');
         }
       }
 
@@ -3610,6 +3839,14 @@ EDİNİZ</textarea>
               updateRemoteUI();
               playScannerBeep(1500, 100);
               showToast(`✓ PC Yazıcıya bağlanıldı! (Kod: ${pin})`, 'success');
+
+              // Mobil bağlantının uykuya geçmemesi için 15 sn'de bir canlılık sinyali
+              if (state.remote.heartbeatTimer) clearInterval(state.remote.heartbeatTimer);
+              state.remote.heartbeatTimer = setInterval(() => {
+                if (state.remote.clientConn && state.remote.clientConn.open) {
+                  try { state.remote.clientConn.send({ type: 'PING' }); } catch (e) {}
+                }
+              }, 15000);
             });
 
             conn.on('data', (msg) => {
@@ -4070,6 +4307,13 @@ EDİNİZ</textarea>
         // Uzaktan Bağlantı Hızlı Durum Hapı & Banner Butonu
         document.getElementById('remote-header-pill').addEventListener('click', () => switchTab('remote'));
         document.getElementById('btn-banner-open-remote').addEventListener('click', () => switchTab('remote'));
+
+        // Etiket ölçüsü seçici
+        const sizePreset = document.getElementById('size-preset');
+        const customBox = document.getElementById('custom-size-inputs');
+        const customW = document.getElementById('custom-w');
+        const customH = document.getElementById('custom-h');
+
         sizePreset.addEventListener('change', () => {
           if (sizePreset.value === 'custom') {
             customBox.classList.remove('hidden');
@@ -4208,15 +4452,31 @@ EDİNİZ</textarea>
           }
         });
 
-        document.getElementById('btn-remote-connect').addEventListener('click', () => {
-          connectToRemoteHost(document.getElementById('remote-join-code').value);
-        });
-        document.getElementById('remote-join-code').addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            connectToRemoteHost(e.target.value);
+        document.getElementById('btn-copy-remote-link').addEventListener('click', () => {
+          const isWeb = /^https?:$/i.test(location.protocol) && !location.href.startsWith('about:');
+          if (!isWeb) {
+            showToast('Link paylaşmak için bu HTML dosyasını Netlify Drop veya GitHub Pages\'e yükleyip açın.', 'info');
+            return;
+          }
+          const fullUrl = `${location.origin}${location.pathname}?pair=${state.remote.pin}`;
+          if (copyTextSafe(fullUrl)) {
+            showToast('Bağlantı linki kopyalandı! Telefona WhatsApp ile gönderip tıklayın.', 'success');
           }
         });
+
+        document.getElementById('btn-download-kiosk-bat').addEventListener('click', downloadKioskLauncherBat);
+
+        const joinInput = document.getElementById('remote-join-code');
+        document.getElementById('btn-remote-connect').addEventListener('click', () => {
+          connectToRemoteHost(joinInput.value);
+        });
+        joinInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            connectToRemoteHost(joinInput.value);
+          }
+        });
+
         document.getElementById('btn-remote-disconnect').addEventListener('click', disconnectRemoteClient);
 
         document.getElementById('btn-remote-scan-qr').addEventListener('click', () => {
@@ -4714,11 +4974,17 @@ EDİNİZ</textarea>
         updateRemoteUI();
         renderActivePreview();
 
-        // URL'de ?pair=XXXXXX parametresi varsa telefondan otomatik PC'ye bağlan
+        // Yerel dosya veya önizleme iframe'i ise Uzaktan Yazıcı sekmesinde bilgilendirme şeridini göster
+        const hostingTip = document.getElementById('remote-hosting-tip');
+        // URL'de ?host=1 varsa PC İstasyonunu, ?pair=XXXXXX varsa Telefon bağlantısını otomatik başlat
         try {
           const params = new URLSearchParams(window.location.search);
+          const autoHost = params.get('host');
           const autoPair = params.get('pair');
-          if (autoPair && /^\d{6}$/.test(autoPair)) {
+          if (autoHost === '1') {
+            switchTab('remote');
+            setTimeout(() => startRemoteHost(false), 400);
+          } else if (autoPair && /^\d{6}$/.test(autoPair)) {
             document.getElementById('remote-join-code').value = autoPair;
             switchTab('remote');
             setTimeout(() => connectToRemoteHost(autoPair), 400);
