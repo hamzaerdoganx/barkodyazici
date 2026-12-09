@@ -26,6 +26,12 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/html2canvas/1.4.1/html2canvas.min.js"></script>
   <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
 
+  <!-- Html5-QRCode (Kamera & Fotoğraftan Barkod / QR Okuma) -->
+  <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+
+  <!-- PeerJS (Sunucusuz WebRTC Telefon <-> PC Uzaktan Yazdırma Köprüsü) -->
+  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+
   <script>
     tailwind.config = {
       theme: {
@@ -201,7 +207,7 @@
   <!-- ========================================================= -->
   <!-- ÜST GEZİNME ÇUBUĞU (HEADER)                               -->
   <!-- ========================================================= -->
-  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-xs">
+  <header class="bg-white border-b border-slate-200 sticky top-0 z-30 shadow-sm">
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-3 flex flex-wrap items-center justify-between gap-3">
 
       <!-- Marka ve Sürüm -->
@@ -217,11 +223,11 @@
               ERD Termal Etiket Stüdyosu
             </h1>
             <span class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-              PRO v2.5
+              PRO v3.0
             </span>
           </div>
           <p class="text-xs text-slate-500 font-medium">
-            Excel Barkod (Serbest Gezme) • Serbest Yazı • ÜRT/SKT • QR Kod • Yazdır &amp; PDF
+            Excel Barkod • Kamera Okutucu • Uzaktan Yazıcı • Serbest Yazı • ÜRT/SKT • PDF
           </p>
         </div>
       </div>
@@ -230,52 +236,23 @@
       <div class="flex flex-wrap items-center gap-2">
         <!-- Etiket Boyutu Seçici -->
         <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
-          <span class="pl-2 font-bold text-slate-600 hidden xl:inline">Ölçü:</span>
-          <select id="size-preset" class="bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer">
-            <option value="70x44" selected>70 × 44 mm (ERD)</option>
-            <option value="64x38">64 × 38 mm</option>
-            <option value="60x40">60 × 40 mm</option>
-            <option value="50x30">50 × 30 mm</option>
-            <option value="80x50">80 × 50 mm</option>
-            <option value="100x50">100 × 50 mm</option>
-            <option value="100x100">100 × 100 mm (Kargo)</option>
-            <option value="custom">Özel Ölçü...</option>
-          </select>
-          <div id="custom-size-inputs" class="hidden items-center gap-1 pr-1">
-            <input type="number" id="custom-w" value="70" min="20" max="210" class="w-14 bg-white border border-slate-300 rounded-lg px-1.5 py-1 text-center font-bold" title="Genişlik (mm)" />
-            <span class="text-slate-400 font-bold">×</span>
-            <input type="number" id="custom-h" value="44" min="15" max="297" class="w-14 bg-white border border-slate-300 rounded-lg px-1.5 py-1 text-center font-bold" title="Yükseklik (mm)" />
-            <span class="text-slate-500 font-semibold">mm</span>
-          </div>
-        </div>
-
-        <!-- PDF İndir Butonu -->
-        <button id="btn-pdf-main" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer" title="Tüm seçili etiketleri yüksek kaliteli PDF olarak indir">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M12 10v6m0 0l-3-3m3 3l3-3m2 8H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
-          </svg>
-          <span>PDF İndir</span>
-        </button>
-
-        <!-- PC Yazıcıya Gönder (Ctrl+P) -->
-        <button id="btn-print-main" class="inline-flex items-center gap-1.5 bg-slate-900 hover:bg-slate-800 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-4 py-2.5 rounded-xl shadow-sm transition cursor-pointer" title="Doğrudan PC Yazıcısına Gönder (Kısayol: Ctrl + P)">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M6 9V2h12v7M6 18H4a2 2 0 01-2-2v-5a2 2 0 012-2h16a2 2 0 012 2v5a2 2 0 01-2 2h-2M6 14h12v8H6v-8z"/>
-          </svg>
-          <span id="btn-print-label">Yazdır</span>
-        </button>
-      </div>
-    </div>
-
-    <!-- 4 ANA MOD SEKMESİ -->
+    <!-- 6 ANA MOD SEKMESİ -->
     <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 overflow-x-auto">
-      <div class="flex items-center justify-between border-t border-slate-100 pt-1.5 min-w-max">
+      <div class="flex items-center justify-between border-t border-slate-100 pt-1.5 min-w-max gap-3">
         <div class="flex gap-1.5">
           <button id="tab-excel" data-tab="excel" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-bold rounded-t-xl border-b-2 border-slate-900 text-slate-900 bg-slate-50 transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
               <path stroke-linecap="round" stroke-linejoin="round" d="M9 17v-2m3 2v-4m3 4v-6m2 10H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z"/>
             </svg>
             Excel Toplu Barkod
+          </button>
+
+          <button id="tab-camera" data-tab="camera" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+              <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+            </svg>
+            Kamera Okut
           </button>
 
           <button id="tab-text" data-tab="text" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition cursor-pointer">
@@ -299,18 +276,47 @@
             Baskı Kuyruğu
             <span id="queue-badge" class="bg-slate-200 text-slate-700 text-[10px] font-extrabold px-1.5 py-0.5 rounded-full">0</span>
           </button>
+
+          <button id="tab-remote" data-tab="remote" class="tab-btn flex items-center gap-2 px-4 py-2.5 text-xs sm:text-sm font-semibold rounded-t-xl border-b-2 border-transparent text-slate-500 hover:text-slate-800 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M8.111 16.404a5.5 5.5 0 017.778 0M12 20h.01m-7.08-7.071c3.904-3.905 10.236-3.905 14.141 0M1.394 9.393c5.857-5.857 15.355-5.857 21.213 0"/>
+            </svg>
+            Uzaktan Yazıcı
+            <span id="remote-tab-dot" class="w-2 h-2 rounded-full bg-slate-300"></span>
+          </button>
         </div>
 
-        <!-- Chrome Yazdırma Rehberi Butonu -->
-        <button id="btn-chrome-help" class="text-xs font-bold text-slate-500 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
-          </svg>
-          Chrome Yazıcı Ayarı
-        </button>
+        <div class="flex items-center gap-1.5">
+          <!-- Uzaktan Bağlantı Hızlı Durum Hapı -->
+          <button id="remote-header-pill" type="button" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5">
+            <span id="remote-pill-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="remote-pill-text">Uzaktan: Kapalı</span>
+          </button>
+
+          <!-- Chrome Yazdırma Rehberi Butonu -->
+          <button id="btn-chrome-help" class="text-xs font-bold text-slate-500 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
+            <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+            </svg>
+            Chrome Yazıcı Ayarı
+          </button>
+        </div>
       </div>
     </div>
   </header>
+
+  <!-- AKTİF UZAKTAN BAĞLANTI BİLGİ ŞERİDİ -->
+  <div id="remote-active-banner" class="hidden bg-emerald-600 text-white text-xs font-bold">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-2 flex flex-wrap items-center justify-between gap-2">
+      <div class="flex items-center gap-2">
+        <span class="w-2.5 h-2.5 rounded-full bg-white animate-pulse"></span>
+        <span id="remote-banner-text">Uzaktan Yazıcı Bağlı</span>
+      </div>
+      <button type="button" id="btn-banner-open-remote" class="bg-white/20 hover:bg-white/30 px-2.5 py-1 rounded-lg text-[11px] font-extrabold transition cursor-pointer">
+        Bağlantı Ayarları
+      </button>
+    </div>
+  </div>
 
   <!-- ========================================================= -->
   <!-- ANA İÇERİK IZGARASI                                       -->
@@ -346,7 +352,7 @@
             <!-- Sürükle-Bırak Alanı -->
             <div id="dropzone" class="border-2 border-dashed border-slate-300 hover:border-slate-900 rounded-xl p-5 text-center transition cursor-pointer bg-slate-50/70">
               <input type="file" id="excel-file-input" accept=".xlsx,.xls,.csv" class="hidden" />
-              <div class="mx-auto w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center mb-2 shadow-xs text-slate-600">
+              <div class="mx-auto w-11 h-11 rounded-full bg-white border border-slate-200 flex items-center justify-center mb-2 shadow-sm text-slate-600">
                 <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
                   <path stroke-linecap="round" stroke-linejoin="round" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"/>
                 </svg>
@@ -557,6 +563,161 @@
                   </tr>
                 </tbody>
               </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- ======================================================= -->
+        <!-- MOD 1B: KAMERA İLE ÜRÜN OKUTMA & BARKOD DÖNÜŞTÜRÜCÜ     -->
+        <!-- ======================================================= -->
+        <section id="panel-camera" class="mode-panel hidden space-y-5">
+
+          <!-- 1. Canlı Kamera & Fotoğraf Okutma Alanı -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                  <span class="w-6 h-6 rounded-lg bg-blue-100 text-blue-700 flex items-center justify-center text-xs font-black">📷</span>
+                  Kamera Barkod &amp; Ürün Okutucu
+                </h2>
+                <p class="text-xs text-slate-500 mt-0.5">
+                  Ürünün barkodunu kameraya gösterin; tüm bilgileri otomatik çekilip termal barkod etiketine dönüşsün.
+                </p>
+              </div>
+              <div class="flex flex-wrap items-center gap-1.5">
+                <button type="button" id="btn-cam-start" class="inline-flex items-center gap-1.5 text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-3.5 py-2 rounded-xl transition cursor-pointer">
+                  <span>▶ Kamerayı Aç</span>
+                </button>
+                <button type="button" id="btn-cam-stop" class="hidden inline-flex items-center gap-1.5 text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-3.5 py-2 rounded-xl transition cursor-pointer">
+                  <span>⏹ Durdur</span>
+                </button>
+                <button type="button" id="btn-cam-switch" class="hidden inline-flex items-center gap-1 text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-2 rounded-xl transition cursor-pointer" title="Ön / Arka Kamera Değiştir">
+                  🔄 Değiştir
+                </button>
+                <button type="button" id="btn-cam-file" class="inline-flex items-center gap-1 text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2 rounded-xl transition cursor-pointer" title="Galeriden veya fotoğraftan barkod okut">
+                  🖼 Fotoğraftan Okut
+                </button>
+                <input type="file" id="cam-file-input" accept="image/*" class="hidden" />
+              </div>
+            </div>
+
+            <!-- Kamera Görüntü Çerçevesi -->
+            <div class="relative rounded-2xl overflow-hidden bg-slate-950 border border-slate-200 min-h-[220px] flex items-center justify-center">
+              <div id="camera-reader" class="w-full"></div>
+              <div id="camera-placeholder" class="absolute inset-0 flex flex-col items-center justify-center text-center p-6 text-slate-300">
+                <div class="w-14 h-14 rounded-2xl bg-slate-800 flex items-center justify-center mb-3 text-slate-200">
+                  <svg class="w-7 h-7" fill="none" stroke="currentColor" stroke-width="1.8" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M3 9a2 2 0 012-2h.93a2 2 0 001.664-.89l.812-1.22A2 2 0 0110.07 4h3.86a2 2 0 011.664.89l.812 1.22A2 2 0 0018.07 7H19a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2V9z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15 13a3 3 0 11-6 0 3 3 0 016 0z"/>
+                  </svg>
+                </div>
+                <p class="text-sm font-bold text-white">Kamera şu an kapalı</p>
+                <p class="text-xs text-slate-400 mt-1 max-w-md">
+                  <strong>Kamerayı Aç</strong> butonuna basarak ürün barkodunu okutabilir, <strong>Fotoğraftan Okut</strong> ile görsel seçebilir veya aşağıdan USB barkod okuyucu ile tarayabilirsiniz.
+                </p>
+              </div>
+            </div>
+
+            <!-- Durum Çubuğu + Manuel / USB El Terminali Girişi -->
+            <div id="cam-status-box" class="text-xs font-bold text-slate-600 bg-slate-50 border border-slate-200 rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2">
+              <span id="cam-status-text">Hazır • Excel listeniz ve Open Food Facts otomatik taranır.</span>
+              <span id="cam-source-badge" class="hidden shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800"></span>
+            </div>
+
+            <div class="flex flex-wrap sm:flex-nowrap gap-2">
+              <input type="text" id="cam-manual-code" placeholder="USB Barkod Okuyucu ile okutun veya barkod numarası yazıp Enter'a basın..." class="w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              <button type="button" id="btn-cam-manual-lookup" class="shrink-0 text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
+                Sorgula &amp; Dönüştür
+              </button>
+            </div>
+          </div>
+
+          <!-- 2. Okutulan Ürün Bilgileri -> Canlı Barkod Etiketi -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+              <h2 class="text-sm font-extrabold text-slate-900">Okutulan Ürün → Barkod Etiketi</h2>
+              <div class="flex flex-wrap items-center gap-2">
+                <button type="button" id="btn-cam-add-excel" class="text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-800 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  + Ürün Listesine Ekle
+                </button>
+                <button type="button" id="btn-cam-to-queue" class="text-xs font-bold bg-indigo-50 hover:bg-indigo-100 text-indigo-700 px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  + Kuyruğa At
+                </button>
+                <button type="button" id="btn-cam-print-now" class="text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-3 py-1.5 rounded-lg transition cursor-pointer">
+                  🖨 Hemen Yazdır
+                </button>
+              </div>
+            </div>
+
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+              <div class="sm:col-span-2">
+                <label class="block text-xs font-bold text-slate-700 mb-1">Ürün Adı</label>
+                <input type="text" id="cam-name" value="ÜRÜN OKUTUNUZ" class="w-full text-sm font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Stok Kodu / Marka</label>
+                <input type="text" id="cam-code" value="" placeholder="Örn: KOD: 02.01.01 veya Marka" class="w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Barkod / QR Verisi</label>
+                <input type="text" id="cam-barcode" value="8690000000001" class="w-full text-xs font-mono font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Ek Bilgi / Gramaj / İçerik</label>
+                <input type="text" id="cam-note" value="" placeholder="Örn: 500 GR • +4 °C" class="w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+              </div>
+
+              <div class="grid grid-cols-2 gap-2">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Kod Türü</label>
+                  <select id="cam-format" class="w-full text-xs font-bold bg-slate-50 border border-slate-300 rounded-xl px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900">
+                    <option value="CODE128" selected>Code 128</option>
+                    <option value="EAN13">EAN-13</option>
+                    <option value="CODE39">Code 39</option>
+                    <option value="QR">QR Kod</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">Adet</label>
+                  <input type="number" id="cam-qty" value="1" min="1" max="500" class="w-full text-sm font-extrabold text-center bg-slate-50 border border-slate-300 rounded-xl px-2 py-1.5 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
+              </div>
+            </div>
+
+            <div class="flex flex-wrap gap-x-5 gap-y-2 pt-3 border-t border-slate-100">
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <input type="checkbox" id="cam-auto-lookup" checked class="rounded border-slate-300 text-slate-900" />
+                İnternetten Ürün Bilgisi Çek (Open Food Facts)
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-700 cursor-pointer">
+                <input type="checkbox" id="cam-beep" checked class="rounded border-slate-300 text-slate-900" />
+                Okutunca Bip Sesi
+              </label>
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-emerald-700 cursor-pointer">
+                <input type="checkbox" id="cam-auto-print" class="rounded border-emerald-400 text-emerald-600" />
+                ⚡ Okutunca Otomatik Yazdır / PC'ye Gönder
+              </label>
+            </div>
+          </div>
+
+          <!-- 3. Son Okutulanlar Geçmişi -->
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between">
+              <div class="flex items-center gap-2">
+                <h3 class="text-xs font-extrabold text-slate-900 uppercase tracking-wider">Son Okutulan Ürünler</h3>
+                <span id="cam-history-count" class="text-[11px] font-extrabold bg-slate-100 text-slate-700 px-2 py-0.5 rounded-full">0</span>
+              </div>
+              <button type="button" id="btn-cam-clear-history" class="text-xs font-bold text-slate-500 hover:text-rose-600 cursor-pointer">
+                Temizle
+              </button>
+            </div>
+            <div id="cam-history-list" class="divide-y divide-slate-100 max-h-48 overflow-y-auto">
+              <div class="p-6 text-center text-xs text-slate-400">
+                Henüz okutulan ürün yok. Kameradan bir ürün okuttuğunuzda burada listelenir.
+              </div>
             </div>
           </div>
         </section>
@@ -843,118 +1004,147 @@ EDİNİZ</textarea>
           </div>
         </section>
 
-      </div>
+        <!-- ======================================================= -->
+        <!-- MOD 5: UZAKTAN BAĞLANTI (TELEFONDAN PC YAZICIYA BASKI)  -->
+        <!-- ======================================================= -->
+        <section id="panel-remote" class="mode-panel hidden space-y-5">
 
-      <!-- ========================================================= -->
-      <!-- SAĞ KOLON: CANLI GERÇEK ÖLÇEKLİ ÖNİZLEME (5/12)           -->
-      <!-- ========================================================= -->
-      <div class="lg:col-span-5 lg:sticky lg:top-28 space-y-4">
-        <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
-          <!-- Önizleme Üst Bar -->
-          <div class="px-4 py-3 border-b border-slate-100 flex items-center justify-between gap-2">
-            <div>
-              <h3 class="text-sm font-extrabold text-slate-900">Canlı Etiket Önizleme</h3>
-              <p id="preview-dim-text" class="text-[11px] font-bold text-slate-500">70 × 44 mm • Birebir Oran</p>
+          <!-- Nasıl Çalışır Özet Kartı -->
+          <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm space-y-2">
+            <div class="flex items-center gap-2">
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-black uppercase">Canlı P2P Köprü</span>
+              <h2 class="text-sm font-extrabold">Telefondan PC Yazıcısına Anında Uzaktan Yazdırma</h2>
             </div>
-            <div class="flex items-center gap-1 bg-slate-100 p-1 rounded-lg text-xs font-bold">
-              <button type="button" data-zoom="1" class="zoom-btn px-2 py-1 rounded bg-white shadow-xs text-slate-900 cursor-pointer">100%</button>
-              <button type="button" data-zoom="1.3" class="zoom-btn px-2 py-1 rounded text-slate-600 hover:text-slate-900 cursor-pointer">130%</button>
-              <button type="button" data-zoom="1.6" class="zoom-btn px-2 py-1 rounded text-slate-600 hover:text-slate-900 cursor-pointer">160%</button>
-            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">
+              <strong>1. Adım (PC):</strong> Termal yazıcıya bağlı bilgisayarda aşağıdan <strong>PC Yazıcı İstasyonunu Başlat</strong>'a tıklayın.<br/>
+              <strong>2. Adım (Telefon):</strong> Telefondan siteyi açın, PC'deki 6 haneli kodu girin (veya QR kodu okutun). Bağlandıktan sonra hangi sekmede olursanız olun <strong>Yazdır</strong>'a bastığınızda etiket anında PC'deki yazıcıdan çıkar!
+            </p>
           </div>
 
-          <!-- Etiket Sahnesi -->
-          <div class="preview-stage p-6 sm:p-8 flex items-center justify-center min-h-[260px] overflow-auto">
-            <div id="preview-zoom-wrapper" class="transition-transform duration-200 origin-center">
-              <div id="live-preview-container" class="shadow-lg ring-1 ring-slate-300 rounded-[2px] bg-white">
-                <!-- Canlı etiket burada oluşturulur -->
-              </div>
-            </div>
-          </div>
+          <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
 
-          <!-- BARKOD SERBEST GEZME & YAZI BÜYÜTME KONTROL ÇUBUĞU -->
-          <div id="bc-inspector-bar" class="px-4 py-3 bg-blue-50/70 border-t border-blue-100 space-y-2.5">
-            <div class="flex flex-wrap items-center justify-between gap-1.5">
-              <span class="text-[11px] font-extrabold text-blue-900 flex items-center gap-1">
-                <span>✋ Serbest Gezme:</span>
-                <span class="font-semibold text-blue-700">Öğeyi sürükleyin veya seçip büyütün</span>
-              </span>
-              <button type="button" id="btn-bc-center-all" class="text-[11px] font-extrabold text-blue-700 hover:text-blue-900 bg-white border border-blue-200 px-2 py-0.5 rounded-md cursor-pointer" title="Tüm öğeleri yatayda tam ortala">
-                ↔ Tümünü Ortala
-              </button>
-            </div>
-
-            <!-- Öğe Seçim Hapları -->
-            <div id="bc-el-pills" class="flex flex-wrap gap-1.5 text-[11px] font-bold">
-              <button type="button" data-el="name" class="bc-pill px-2.5 py-1 rounded-lg bg-slate-900 text-white cursor-pointer">Ürün Adı</button>
-              <button type="button" data-el="code" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Stok Kodu</button>
-              <button type="button" data-el="barcode" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Barkod / QR</button>
-              <button type="button" data-el="value" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Rakam</button>
-              <button type="button" data-el="note" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Ek Not</button>
-            </div>
-
-            <!-- Seçili Öğe Boyut & Konum Kontrolleri -->
-            <div class="flex flex-wrap items-center gap-2 text-xs pt-0.5">
-              <!-- Yazı Büyüt / Küçült (veya Barkod Boyutu) -->
-              <div class="flex items-center gap-1 bg-white border border-blue-200 rounded-lg p-1">
-                <button type="button" id="btn-el-smaller" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-black text-slate-800 cursor-pointer" title="Küçült">A-</button>
-                <span id="el-size-readout" class="px-1.5 font-extrabold text-slate-900 text-[11px] min-w-[46px] text-center">13.5 pt</span>
-                <button type="button" id="btn-el-bigger" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-black text-slate-800 cursor-pointer" title="Büyüt">A+</button>
+            <!-- KART A: PC YAZICI İSTASYONU (ALICI) -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">💻 1. PC Yazıcı İstasyonu</h3>
+                  <p class="text-[11px] text-slate-500 font-medium">Yazıcıya bağlı bilgisayarda açın</p>
+                </div>
+                <span id="remote-host-status-badge" class="text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600">Kapalı</span>
               </div>
 
-              <!-- X / Y Milimetre İnce Ayar -->
-              <div class="flex items-center gap-1 bg-white border border-blue-200 rounded-lg px-2 py-1 text-[11px] font-bold">
-                <span class="text-slate-500">X:</span>
-                <input type="number" id="el-pos-x" step="0.5" class="w-12 text-center font-extrabold text-slate-900 focus:outline-none" />
-                <span class="text-slate-300">|</span>
-                <span class="text-slate-500">Y:</span>
-                <input type="number" id="el-pos-y" step="0.5" class="w-12 text-center font-extrabold text-slate-900 focus:outline-none" />
-                <span class="text-slate-400">mm</span>
+              <div class="flex flex-wrap gap-2">
+                <button type="button" id="btn-remote-start-host" class="flex-1 text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
+                  ▶ İstasyonu Başlat
+                </button>
+                <button type="button" id="btn-remote-stop-host" class="hidden flex-1 text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
+                  ⏹ İstasyonu Kapat
+                </button>
+                <button type="button" id="btn-remote-new-pin" class="hidden text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2.5 rounded-xl transition cursor-pointer" title="Yeni 6 haneli kod üret">
+                  ↻ Yeni Kod
+                </button>
               </div>
 
-              <!-- Hızlı Ortala -->
-              <button type="button" id="btn-el-center-x" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-100 border border-blue-200 text-[11px] font-extrabold text-blue-800 cursor-pointer" title="Seçili öğeyi yatay ortala">
-                ↔ Ortala
-              </button>
+              <!-- Aktif PC İstasyonu QR & PIN Alanı -->
+              <div id="remote-host-active-box" class="hidden space-y-3 pt-2 border-t border-slate-100">
+                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
+                  <div>
+                    <p class="text-[10px] font-extrabold text-slate-500 uppercase">Bağlantı Kodu (PIN)</p>
+                    <p id="remote-host-pin-display" class="text-2xl font-mono font-black tracking-widest text-slate-900">------</p>
+                  </div>
+                  <button type="button" id="btn-copy-remote-pin" class="text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 px-3 py-1.5 rounded-lg cursor-pointer">
+                    Kopyala
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-3 bg-white border border-slate-200 rounded-xl p-3">
+                  <div id="remote-host-qr" class="w-24 h-24 shrink-0 bg-white p-1 border border-slate-200 rounded-lg"></div>
+                  <div class="text-xs space-y-1">
+                    <p class="font-extrabold text-slate-900">Telefonla Okutun</p>
+                    <p class="text-[11px] text-slate-500 leading-snug">
+                      Telefon kamerası veya uygulamadaki <strong>Kamera Okut</strong> ile bu QR kodu okutarak anında bağlanın.
+                    </p>
+                    <p id="remote-host-clients-count" class="text-[11px] font-extrabold text-emerald-700 pt-1">
+                      Bağlı Telefon: 0
+                    </p>
+                  </div>
+                </div>
+
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                  <input type="checkbox" id="remote-auto-print" checked class="rounded border-slate-300 text-slate-900" />
+                  ⚡ Gelen etiketleri otomatik yazdır (window.print)
+                </label>
+
+                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed">
+                  <strong>Sıfır Tıklama (Sessiz Baskı) İpucu:</strong> Normal Chrome'da baskı geldiğinde yazdırma penceresi açılır. Bilgisayara hiç dokunmadan anında kağıt çıkması için Chrome kısayoluna <code class="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">--kiosk-printing</code> eklemeniz yeterlidir.
+                </div>
+              </div>
+
+              <!-- PC Gelen Baskı Kayıtları -->
+              <div class="pt-2 border-t border-slate-100">
+                <p class="text-[11px] font-extrabold text-slate-500 uppercase mb-2">Gelen Baskı Geçmişi</p>
+                <div id="remote-host-log" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-slate-400">
+                  Henüz uzaktan baskı isteği gelmedi.
+                </div>
+              </div>
             </div>
-          </div>
 
-          <!-- Excel / Kuyruk Gezinme Çubuğu -->
-          <div id="preview-nav-bar" class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
-            <button id="btn-prev-item" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">← Önceki</button>
-            <span id="preview-item-index" class="font-extrabold text-slate-600">0 / 0</span>
-            <button id="btn-next-item" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">Sonraki →</button>
-          </div>
+            <!-- KART B: TELEFON / UZAKTAN GÖNDERİCİ -->
+            <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
+              <div class="flex items-center justify-between gap-2">
+                <div>
+                  <h3 class="text-sm font-extrabold text-slate-900">📱 2. Telefondan PC'ye Bağlan</h3>
+                  <p class="text-[11px] text-slate-500 font-medium">Telefon veya başka bir cihazda kullanın</p>
+                </div>
+                <span id="remote-client-status-badge" class="text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600">Bağlı Değil</span>
+              </div>
 
-          <!-- Tekil Görsel İndir Çubuğu -->
-          <div class="px-4 py-2 bg-white border-t border-slate-100 flex items-center justify-between text-xs">
-            <span class="text-slate-400 font-medium">Bu etiketi görsel olarak kaydet:</span>
-            <button id="btn-download-png" class="text-xs font-bold text-slate-700 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-3 py-1 rounded-lg transition cursor-pointer">
-              ↓ PNG İndir (300 DPI)
-            </button>
-          </div>
-        </div>
+              <div class="space-y-2.5">
+                <div>
+                  <label class="block text-xs font-bold text-slate-700 mb-1">PC Bağlantı Kodu (6 Haneli)</label>
+                  <input type="text" id="remote-join-code" maxlength="8" inputmode="numeric" placeholder="Örn: 482915" class="w-full text-lg font-mono font-black tracking-widest text-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900" />
+                </div>
 
-        <!-- Yazdırma & PDF Özet Kartı -->
-        <div class="bg-slate-900 text-white rounded-2xl p-4 shadow-sm space-y-3">
-          <div>
-            <p class="text-[10px] font-extrabold text-slate-400 uppercase tracking-widest">Aktif Baskı Özeti</p>
-            <p id="print-summary-text" class="text-sm font-extrabold mt-0.5">Hazır • 0 Etiket</p>
-          </div>
+                <div class="flex flex-wrap gap-2">
+                  <button type="button" id="btn-remote-connect" class="flex-1 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
+                    🔗 PC'ye Bağlan
+                  </button>
+                  <button type="button" id="btn-remote-scan-qr" class="text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2.5 rounded-xl transition cursor-pointer">
+                    📷 QR Okut
+                  </button>
+                  <button type="button" id="btn-remote-disconnect" class="hidden flex-1 text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
+                    ✕ Bağlantıyı Kes
+                  </button>
+                </div>
+              </div>
 
-          <div class="grid grid-cols-2 gap-2">
-            <button id="btn-print-secondary" class="bg-white hover:bg-slate-100 text-slate-900 font-extrabold text-xs py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
-              <span>🖨 Yazıcıdan Çıkar</span>
-            </button>
-            <button id="btn-pdf-secondary" class="bg-rose-600 hover:bg-rose-500 text-white font-extrabold text-xs py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
-              <span>📄 PDF Olarak İndir</span>
-            </button>
-          </div>
+              <div id="remote-client-connected-box" class="hidden space-y-3 pt-2 border-t border-slate-100">
+                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 font-bold">
+                  ✓ PC Yazıcıya başarıyla bağlandınız! Artık <strong>Kamera Okut</strong>, <strong>Excel</strong>, <strong>Serbest Yazı</strong> veya <strong>SKT</strong> sekmesinden <strong>Yazdır</strong> dediğinizde doğrudan PC'ye iletilir.
+                </div>
 
-          <div class="text-[11px] text-slate-300 leading-relaxed border-t border-slate-800 pt-2.5">
-            <strong>PC Chrome Kısayolu:</strong> İstediğiniz an <kbd class="bg-slate-800 px-1.5 py-0.5 rounded text-white font-mono text-[10px]">Ctrl + P</kbd> tuşuna basarak doğrudan etiketleri yazıcıya gönderebilirsiniz. Ölçek: <strong>%100</strong>, Kenar Boşluğu: <strong>Yok</strong>, Kağıt: <strong class="text-white" id="tip-size-span">70 × 44 mm</strong>.
+                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                  <input type="checkbox" id="remote-redirect-print" checked class="rounded border-slate-300 text-emerald-600" />
+                  Yazdır butonları doğrudan PC Yazıcıya göndersin
+                </label>
+
+                <button type="button" id="btn-remote-test-send" class="w-full text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl transition cursor-pointer">
+                  🧪 PC Yazıcıya Test Etiketi Gönder
+                </button>
+              </div>
+
+              <!-- Telefon Gönderilen İşler Geçmişi -->
+              <div class="pt-2 border-t border-slate-100">
+                <p class="text-[11px] font-extrabold text-slate-500 uppercase mb-2">Gönderilen Baskılar</p>
+                <div id="remote-client-log" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-slate-400">
+                  Henüz gönderilen baskı yok.
+                </div>
+              </div>
+            </div>
+
           </div>
-        </div>
+        </section>
+
       </div>
 
     </div>
@@ -972,7 +1162,7 @@ EDİNİZ</textarea>
   <!-- ========================================================= -->
   <!-- MODAL 1: MANUEL ÜRÜN EKLEME                               -->
   <!-- ========================================================= -->
-  <div id="manual-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="manual-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-md p-5 space-y-4">
       <div class="flex items-center justify-between">
         <h3 class="text-base font-extrabold text-slate-900">Listeye Manuel Ürün Ekle</h3>
@@ -1008,7 +1198,7 @@ EDİNİZ</textarea>
   <!-- ========================================================= -->
   <!-- MODAL 2: PDF OLUŞTURMA İLERLEME ÇUBUĞU                    -->
   <!-- ========================================================= -->
-  <div id="pdf-progress-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="pdf-progress-modal" class="hidden fixed inset-0 z-50 bg-slate-900/60 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 w-full max-w-sm p-6 text-center space-y-4">
       <div class="mx-auto w-12 h-12 rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
         <svg class="w-6 h-6 animate-bounce" fill="none" stroke="currentColor" stroke-width="2.2" viewBox="0 0 24 24">
@@ -1029,7 +1219,7 @@ EDİNİZ</textarea>
   <!-- ========================================================= -->
   <!-- MODAL 3: PC CHROME YAZICI AYARLARI REHBERİ                -->
   <!-- ========================================================= -->
-  <div id="chrome-help-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
+  <div id="chrome-help-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-sm flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
         <h3 class="text-base font-extrabold text-slate-900">PC Chrome Termal Yazıcı (ERD) Ayarları</h3>
@@ -1063,6 +1253,7 @@ EDİNİZ</textarea>
       // ==========================================================
       const STORAGE_KEY_TEMPLATES = 'erd_studio_pro_templates_v2';
       const STORAGE_KEY_BC_LAYOUT = 'erd_studio_bc_layout_v2';
+      const STORAGE_KEY_REMOTE_PIN = 'erd_studio_remote_pin_v3';
 
       function getDefaultBcLayout(w, h) {
         const cx = Number((w / 2).toFixed(1));
@@ -1077,7 +1268,7 @@ EDİNİZ</textarea>
       }
 
       const state = {
-        activeTab: 'excel', // 'excel' | 'text' | 'skt' | 'queue'
+        activeTab: 'excel', // 'excel' | 'camera' | 'text' | 'skt' | 'queue' | 'remote'
         labelW: 70,
         labelH: 44,
         zoom: 1,
@@ -1093,7 +1284,36 @@ EDİNİZ</textarea>
         queuePreviewIndex: 0,
         pdfCancelled: false,
         selectedBcEl: 'name', // 'name' | 'code' | 'barcode' | 'value' | 'note'
-        bcLayout: getDefaultBcLayout(70, 44)
+        bcLayout: getDefaultBcLayout(70, 44),
+        camera: {
+          scanner: null,
+          running: false,
+          cameras: [],
+          activeCamIdx: 0,
+          lastCode: '',
+          lastTime: 0,
+          pairScanMode: false,
+          history: [],
+          item: {
+            name: 'ÜRÜN OKUTUNUZ',
+            code: '',
+            barcode: '8690000000001',
+            note: ''
+          }
+        },
+        remote: {
+          mode: 'none', // 'none' | 'host' | 'client'
+          peer: null,
+          pin: '',
+          hostConns: [],
+          clientConn: null,
+          connected: false,
+          connectTimer: null,
+          activePrintJobs: null,
+          lastRemoteJob: null,
+          hostLog: [],
+          clientLog: []
+        }
       };
 
       // 114 Adet Kategorili Hazır Şablon Kütüphanesi
@@ -1306,6 +1526,47 @@ EDİNİZ</textarea>
         return `L${yy}${mm}${dd}-${seq}`;
       }
 
+      // Barkod Okuyucu Bip Sesi (Harici ses dosyası olmadan Web Audio API)
+      function playScannerBeep(freq, durationMs) {
+        try {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (!AudioCtx) return;
+          const ctx = new AudioCtx();
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq || 1480, ctx.currentTime);
+          gain.gain.setValueAtTime(0.12, ctx.currentTime);
+          gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + (durationMs || 120) / 1000);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start();
+          osc.stop(ctx.currentTime + (durationMs || 120) / 1000);
+          setTimeout(() => { try { ctx.close(); } catch (e) {} }, (durationMs || 120) + 80);
+        } catch (e) {}
+      }
+
+      // iFrame Uyumlu Güvenli Pano Kopyalama
+      function copyTextSafe(text) {
+        try {
+          const ta = document.createElement('textarea');
+          ta.value = String(text || '');
+          ta.style.position = 'fixed';
+          ta.style.left = '-9999px';
+          document.body.appendChild(ta);
+          ta.select();
+          document.execCommand('copy');
+          ta.remove();
+          return true;
+        } catch (e) {
+          return false;
+        }
+      }
+
+      function generateRemotePin() {
+        return String(Math.floor(100000 + Math.random() * 900000));
+      }
+
       function saveBcLayout() {
         try {
           localStorage.setItem(STORAGE_KEY_BC_LAYOUT, JSON.stringify(state.bcLayout));
@@ -1353,6 +1614,12 @@ EDİNİZ</textarea>
 
         if (changed && resetLayoutIfChanged) {
           state.bcLayout = getDefaultBcLayout(width, height);
+          const bcHeightEl = document.getElementById('bc-height');
+          const bcHeightVal = document.getElementById('bc-height-val');
+          if (bcHeightEl && bcHeightVal) {
+            bcHeightEl.value = state.bcLayout.barcode.heightMm;
+            bcHeightVal.textContent = state.bcLayout.barcode.heightMm + ' mm';
+          }
           saveBcLayout();
         }
 
@@ -2605,6 +2872,839 @@ EDİNİZ</textarea>
         return document.createElement('div');
       }
 
+      // ==========================================================
+      // 9A. KAMERA BARKOD OKUTUCU VE ÜRÜN BİLGİSİ ÇEKME
+      // ==========================================================
+      function getCameraLabelSettings() {
+        const camFormat = document.getElementById('cam-format').value || 'CODE128';
+        const camNote = document.getElementById('cam-note').value.trim();
+        return {
+          freeMode: false,
+          format: camFormat,
+          fontFamily: document.getElementById('bc-font-family').value || 'Inter, Arial, sans-serif',
+          align: 'center',
+          codePrefix: '',
+          border: 'none',
+          bcHeight: 13.5,
+          bcWidth: 88,
+          fontScale: 1,
+          codeSize: 8.8,
+          valSize: 9.0,
+          extraNote: camNote,
+          uppercase: true,
+          showCode: true,
+          showValue: true,
+          layout: getDefaultBcLayout(state.labelW, state.labelH)
+        };
+      }
+
+      function setCamStatus(text, badgeText, badgeClass) {
+        const txtEl = document.getElementById('cam-status-text');
+        const badgeEl = document.getElementById('cam-source-badge');
+        if (txtEl) txtEl.textContent = text;
+        if (badgeEl) {
+          if (badgeText) {
+            badgeEl.textContent = badgeText;
+            badgeEl.className = `shrink-0 text-[10px] font-extrabold uppercase px-2 py-0.5 rounded-full ${badgeClass || 'bg-emerald-100 text-emerald-800'}`;
+            badgeEl.classList.remove('hidden');
+          } else {
+            badgeEl.classList.add('hidden');
+          }
+        }
+      }
+
+      function syncCameraInputsFromState() {
+        document.getElementById('cam-name').value = state.camera.item.name || '';
+        document.getElementById('cam-code').value = state.camera.item.code || '';
+        document.getElementById('cam-barcode').value = state.camera.item.barcode || '';
+        document.getElementById('cam-note').value = state.camera.item.note || '';
+        renderActivePreview();
+      }
+
+      function renderCameraHistory() {
+        const listEl = document.getElementById('cam-history-list');
+        const countEl = document.getElementById('cam-history-count');
+        if (countEl) countEl.textContent = String(state.camera.history.length);
+        if (!listEl) return;
+
+        if (state.camera.history.length === 0) {
+          listEl.innerHTML = `<div class="p-6 text-center text-xs text-slate-400">Henüz okutulan ürün yok. Kameradan bir ürün okuttuğunuzda burada listelenir.</div>`;
+          return;
+        }
+
+        listEl.innerHTML = '';
+        state.camera.history.forEach(entry => {
+          const row = document.createElement('div');
+          row.className = 'px-4 py-2.5 flex items-center justify-between gap-2 hover:bg-slate-50 cursor-pointer transition';
+          row.innerHTML = `
+            <div class="min-w-0 flex-1">
+              <p class="text-xs font-extrabold text-slate-900 truncate">${escapeHtml(entry.name)}</p>
+              <p class="text-[11px] font-mono text-slate-500 truncate">${escapeHtml(entry.barcode)} ${entry.code ? '• ' + escapeHtml(entry.code) : ''}</p>
+            </div>
+            <span class="shrink-0 text-[10px] font-bold px-2 py-0.5 rounded bg-slate-100 text-slate-600">${escapeHtml(entry.source)}</span>
+          `;
+          row.addEventListener('click', () => {
+            state.camera.item = {
+              name: entry.name,
+              code: entry.code,
+              barcode: entry.barcode,
+              note: entry.note
+            };
+            syncCameraInputsFromState();
+            setCamStatus(`Geçmişten yüklendi: ${entry.name}`, entry.source, 'bg-slate-200 text-slate-700');
+          });
+          listEl.appendChild(row);
+        });
+      }
+
+      function extractPairingPin(rawText) {
+        const s = String(rawText || '').trim();
+        if (s.startsWith('ERD-PAIR:')) {
+          return s.replace('ERD-PAIR:', '').replace(/\D/g, '').slice(0, 6);
+        }
+        const m = s.match(/[?&]pair=(\d{6})/);
+        if (m && m[1]) return m[1];
+        return '';
+      }
+
+      async function lookupOpenFoodFacts(barcode) {
+        const clean = String(barcode || '').replace(/\s+/g, '');
+        if (!/^\d{8,14}$/.test(clean)) return null;
+        const controller = new AbortController();
+        const timer = setTimeout(() => controller.abort(), 5500);
+        try {
+          const url = `https://world.openfoodfacts.org/api/v2/product/${encodeURIComponent(clean)}.json?fields=product_name,product_name_tr,brands,quantity,generic_name_tr,generic_name`;
+          const res = await fetch(url, { signal: controller.signal });
+          clearTimeout(timer);
+          if (!res.ok) return null;
+          const data = await res.json();
+          if (!data || data.status !== 1 || !data.product) return null;
+          const p = data.product;
+          const name = (p.product_name_tr || p.product_name || p.generic_name_tr || p.generic_name || '').trim();
+          const brand = (p.brands || '').split(',')[0].trim();
+          const qty = (p.quantity || '').trim();
+          if (!name && !brand) return null;
+          return {
+            name: name || brand,
+            code: brand && name && !turkishUpper(name).includes(turkishUpper(brand)) ? brand : '',
+            note: qty
+          };
+        } catch (err) {
+          clearTimeout(timer);
+          return null;
+        }
+      }
+
+      async function processScannedCode(rawCode) {
+        const code = String(rawCode || '').trim();
+        if (!code) return;
+
+        // 1. Uzaktan PC Eşleştirme QR Kodu Kontrolü
+        const pairPin = extractPairingPin(code);
+        if (pairPin && pairPin.length === 6) {
+          if (document.getElementById('cam-beep').checked) playScannerBeep(1800, 140);
+          state.camera.pairScanMode = false;
+          await stopCameraScanner();
+          document.getElementById('remote-join-code').value = pairPin;
+          switchTab('remote');
+          connectToRemoteHost(pairPin);
+          showToast(`PC Yazıcı QR kodu okutuldu (${pairPin}), bağlanılıyor...`, 'success');
+          return;
+        }
+
+        if (document.getElementById('cam-beep').checked) playScannerBeep(1480, 110);
+        if (navigator.vibrate) {
+          try { navigator.vibrate(70); } catch (e) {}
+        }
+
+        let foundName = '';
+        let foundCode = '';
+        let foundNote = '';
+        let foundBarcode = code;
+        let sourceLabel = 'Barkod';
+
+        // 2. Önce Yüklü Excel Ürün Listesinde Ara
+        const excelMatch = state.items.find(it =>
+          String(it.barcode || '').trim() === code ||
+          String(it.code || '').trim() === code
+        );
+
+        if (excelMatch) {
+          foundName = excelMatch.name || 'ÜRÜN';
+          foundCode = excelMatch.code ? `KOD: ${excelMatch.code}` : '';
+          foundBarcode = excelMatch.barcode || code;
+          sourceLabel = 'Excel Listesi';
+          setCamStatus(`Excel listenizde bulundu: ${foundName}`, 'EXCEL EŞLEŞME', 'bg-emerald-100 text-emerald-800');
+        } else if (code.startsWith('{') && code.endsWith('}')) {
+          // 3. JSON Formatlı QR Kod Desteği
+          try {
+            const obj = JSON.parse(code);
+            foundName = obj.name || obj.urun || obj.product || obj.ad || 'QR ÜRÜN';
+            foundCode = obj.code || obj.kod || obj.sku || '';
+            foundBarcode = String(obj.barcode || obj.barkod || obj.code || code);
+            foundNote = obj.note || obj.gramaj || obj.skt || '';
+            sourceLabel = 'QR Veri';
+            setCamStatus(`QR kod bilgileri ayrıştırıldı: ${foundName}`, 'QR VERİ', 'bg-indigo-100 text-indigo-800');
+          } catch (e) {
+            foundName = code;
+            sourceLabel = 'QR Metin';
+          }
+        } else {
+          // 4. Open Food Facts İnternet Sorgusu
+          const autoLookup = document.getElementById('cam-auto-lookup').checked;
+          if (autoLookup && /^\d{8,14}$/.test(code)) {
+            setCamStatus(`"${code}" için ürün bilgileri internetten sorgulanıyor...`, 'ARANIYOR', 'bg-blue-100 text-blue-800');
+            state.camera.item = { name: 'SORGULANIYOR...', code: '', barcode: code, note: '' };
+            syncCameraInputsFromState();
+
+            const online = await lookupOpenFoodFacts(code);
+            if (online) {
+              foundName = online.name;
+              foundCode = online.code;
+              foundNote = online.note;
+              sourceLabel = 'Open Food Facts';
+              setCamStatus(`Ürün bulundu ve barkoda dönüştürüldü: ${foundName}`, 'OTOMATİK BULUNDU', 'bg-emerald-100 text-emerald-800');
+            } else {
+              foundName = `ÜRÜN (${code.slice(-6)})`;
+              sourceLabel = 'Yeni Barkod';
+              setCamStatus(`"${code}" veri tabanında bulunamadı. Ürün adını yazarak etiketi hemen basabilirsiniz.`, 'MANUEL DÜZENLE', 'bg-amber-100 text-amber-800');
+            }
+          } else {
+            foundName = code.length > 22 ? code.slice(0, 22) : `ÜRÜN ${code}`;
+            sourceLabel = 'Okutuldu';
+            setCamStatus(`Kod okutuldu ve barkoda dönüştürüldü: ${code}`, 'OKUTULDU', 'bg-blue-100 text-blue-800');
+          }
+        }
+
+        // EAN-13 ise otomatik EAN13 veya CODE128 seç
+        const fmtEl = document.getElementById('cam-format');
+        if (fmtEl) {
+          if (/^\d{13}$/.test(foundBarcode)) {
+            fmtEl.value = 'EAN13';
+          } else if (foundBarcode.length > 28) {
+            fmtEl.value = 'QR';
+          } else {
+            fmtEl.value = 'CODE128';
+          }
+        }
+
+        state.camera.item = {
+          name: foundName,
+          code: foundCode,
+          barcode: foundBarcode,
+          note: foundNote
+        };
+        syncCameraInputsFromState();
+
+        // Geçmişe ekle (en fazla 20 kayıt)
+        state.camera.history.unshift({
+          name: foundName,
+          code: foundCode,
+          barcode: foundBarcode,
+          note: foundNote,
+          source: sourceLabel
+        });
+        if (state.camera.history.length > 20) state.camera.history.pop();
+        renderCameraHistory();
+
+        showToast(`Okutuldu: ${foundName}`, 'success');
+
+        // Otomatik Yazdır / PC'ye Gönder Aktifse
+        if (document.getElementById('cam-auto-print').checked) {
+          setTimeout(() => {
+            triggerDirectPrint();
+          }, 180);
+        }
+      }
+
+      async function startCameraScanner() {
+        if (typeof Html5Qrcode === 'undefined') {
+          showToast('Kamera kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.', 'error');
+          setCamStatus('Kamera kütüphanesi yüklenemedi.', 'HATA', 'bg-rose-100 text-rose-800');
+          return;
+        }
+        if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
+          showToast('Kamera için HTTPS bağlantısı gerekir. Fotoğraftan Okut seçeneğini kullanabilirsiniz.', 'error');
+          setCamStatus('Güvenli bağlantı (HTTPS) gerekiyor. "Fotoğraftan Okut" veya USB okuyucu kullanabilirsiniz.', 'HTTPS GEREKLİ', 'bg-amber-100 text-amber-800');
+          return;
+        }
+
+        if (state.camera.running) return;
+
+        try {
+          setCamStatus('Kamera başlatılıyor, lütfen izin verin...', 'BAŞLATILIYOR', 'bg-blue-100 text-blue-800');
+          const devices = await Html5Qrcode.getCameras();
+          state.camera.cameras = devices || [];
+
+          if (!state.camera.scanner) {
+            state.camera.scanner = new Html5Qrcode('camera-reader');
+          }
+
+          let cameraConfig = { facingMode: 'environment' };
+          if (state.camera.cameras.length > 0) {
+            // İlk açılışta arka kamerayı tercih et
+            const backIdx = state.camera.cameras.findIndex(d => /back|rear|environment|arka/i.test(d.label || ''));
+            if (state.camera.activeCamIdx === 0 && backIdx !== -1) {
+              state.camera.activeCamIdx = backIdx;
+            }
+            const safeIdx = state.camera.activeCamIdx % state.camera.cameras.length;
+            cameraConfig = state.camera.cameras[safeIdx].id;
+          }
+
+          const scanConfig = {
+            fps: 10,
+            qrbox: { width: 240, height: 150 },
+            aspectRatio: 1.5
+          };
+
+          await state.camera.scanner.start(
+            cameraConfig,
+            scanConfig,
+            (decodedText) => {
+              const now = Date.now();
+              if (decodedText === state.camera.lastCode && (now - state.camera.lastTime) < 2500) {
+                return;
+              }
+              state.camera.lastCode = decodedText;
+              state.camera.lastTime = now;
+              processScannedCode(decodedText);
+            },
+            () => {}
+          );
+
+          state.camera.running = true;
+          document.getElementById('camera-placeholder').classList.add('hidden');
+          document.getElementById('btn-cam-start').classList.add('hidden');
+          document.getElementById('btn-cam-stop').classList.remove('hidden');
+          if (state.camera.cameras.length > 1) {
+            document.getElementById('btn-cam-switch').classList.remove('hidden');
+          }
+
+          setCamStatus(
+            state.camera.pairScanMode
+              ? 'PC ekranındaki Eşleştirme QR kodunu kameraya tutun...'
+              : 'Kamera aktif • Ürün barkodunu veya QR kodu çerçeveye tutun.',
+            'CANLI',
+            'bg-emerald-100 text-emerald-800'
+          );
+        } catch (err) {
+          console.error('Camera start error:', err);
+          state.camera.running = false;
+          document.getElementById('camera-placeholder').classList.remove('hidden');
+          document.getElementById('btn-cam-start').classList.remove('hidden');
+          document.getElementById('btn-cam-stop').classList.add('hidden');
+          setCamStatus('Kamera açılamadı (izin reddedildi veya cihazda kamera yok). Fotoğraftan Okut kullanabilirsiniz.', 'KAMERA HATASI', 'bg-rose-100 text-rose-800');
+          showToast('Kamera başlatılamadı. Tarayıcı kamera iznini kontrol edin.', 'error');
+        }
+      }
+
+      async function stopCameraScanner() {
+        try {
+          if (state.camera.scanner && state.camera.running) {
+            await state.camera.scanner.stop();
+          }
+          if (state.camera.scanner) {
+            try { state.camera.scanner.clear(); } catch (e) {}
+          }
+        } catch (err) {
+          console.error('Camera stop error:', err);
+        } finally {
+          state.camera.running = false;
+          document.getElementById('camera-placeholder').classList.remove('hidden');
+          document.getElementById('btn-cam-start').classList.remove('hidden');
+          document.getElementById('btn-cam-stop').classList.add('hidden');
+          document.getElementById('btn-cam-switch').classList.add('hidden');
+        }
+      }
+
+      async function switchCameraDevice() {
+        if (!state.camera.cameras || state.camera.cameras.length < 2) return;
+        state.camera.activeCamIdx = (state.camera.activeCamIdx + 1) % state.camera.cameras.length;
+        await stopCameraScanner();
+        await startCameraScanner();
+      }
+
+      async function scanBarcodeFromFile(file) {
+        if (!file) return;
+        if (typeof Html5Qrcode === 'undefined') {
+          showToast('Barkod okuyucu kütüphanesi yüklenemedi.', 'error');
+          return;
+        }
+        try {
+          if (state.camera.running) await stopCameraScanner();
+          if (!state.camera.scanner) {
+            state.camera.scanner = new Html5Qrcode('camera-reader');
+          }
+          setCamStatus('Fotoğraftaki barkod taranıyor...', 'TARANIYOR', 'bg-blue-100 text-blue-800');
+          const decoded = await state.camera.scanner.scanFile(file, false);
+          try { state.camera.scanner.clear(); } catch (e) {}
+          if (decoded) {
+            processScannedCode(decoded);
+          }
+        } catch (err) {
+          console.error('File scan error:', err);
+          setCamStatus('Bu fotoğrafta okunabilir bir barkod veya QR kod bulunamadı.', 'BULUNAMADI', 'bg-rose-100 text-rose-800');
+          showToast('Fotoğrafta barkod algılanamadı. Daha net bir fotoğraf deneyin.', 'error');
+        }
+      }
+
+      // ==========================================================
+      // 9B. UZAKTAN BAĞLANTI (TELEFON <-> PC YAZICI KÖPRÜSÜ)
+      // ==========================================================
+      const PEER_CONFIG = {
+        config: {
+          iceServers: [
+            { urls: 'stun:stun.l.google.com:19302' },
+            { urls: 'stun:stun1.l.google.com:19302' }
+          ]
+        }
+      };
+
+      function updateRemoteUI() {
+        const tabDot = document.getElementById('remote-tab-dot');
+        const pill = document.getElementById('remote-header-pill');
+        const pillDot = document.getElementById('remote-pill-dot');
+        const pillText = document.getElementById('remote-pill-text');
+        const banner = document.getElementById('remote-active-banner');
+        const bannerText = document.getElementById('remote-banner-text');
+
+        const hostBadge = document.getElementById('remote-host-status-badge');
+        const hostActiveBox = document.getElementById('remote-host-active-box');
+        const btnStartHost = document.getElementById('btn-remote-start-host');
+        const btnStopHost = document.getElementById('btn-remote-stop-host');
+        const btnNewPin = document.getElementById('btn-remote-new-pin');
+        const hostClientsEl = document.getElementById('remote-host-clients-count');
+
+        const clientBadge = document.getElementById('remote-client-status-badge');
+        const clientConnBox = document.getElementById('remote-client-connected-box');
+        const btnConnect = document.getElementById('btn-remote-connect');
+        const btnDisconnect = document.getElementById('btn-remote-disconnect');
+
+        if (state.remote.mode === 'host' && state.remote.connected) {
+          const cnt = state.remote.hostConns.length;
+          tabDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          pill.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer flex items-center gap-1.5';
+          pillDot.className = 'w-2 h-2 rounded-full bg-emerald-600 animate-pulse';
+          pillText.textContent = `PC İstasyonu: ${state.remote.pin} (${cnt})`;
+
+          banner.classList.remove('hidden');
+          banner.className = 'bg-slate-900 text-white text-xs font-bold';
+          bannerText.textContent = `💻 PC Yazıcı İstasyonu Aktif • Kod: ${state.remote.pin} • Bağlı Telefon: ${cnt}`;
+
+          hostBadge.textContent = 'AKTİF';
+          hostBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-emerald-100 text-emerald-800';
+          hostActiveBox.classList.remove('hidden');
+          btnStartHost.classList.add('hidden');
+          btnStopHost.classList.remove('hidden');
+          btnNewPin.classList.remove('hidden');
+          hostClientsEl.textContent = `Bağlı Telefon: ${cnt}`;
+        } else if (state.remote.mode === 'client' && state.remote.connected) {
+          tabDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+          pill.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer flex items-center gap-1.5';
+          pillDot.className = 'w-2 h-2 rounded-full bg-white animate-pulse';
+          pillText.textContent = `PC'ye Bağlı (${state.remote.pin})`;
+
+          banner.classList.remove('hidden');
+          banner.className = 'bg-emerald-600 text-white text-xs font-bold';
+          bannerText.textContent = `📡 PC Yazıcıya Bağlı (Kod: ${state.remote.pin}) • Yazdır dediğinizde doğrudan PC'den çıkar`;
+
+          clientBadge.textContent = 'BAĞLI';
+          clientBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-emerald-100 text-emerald-800';
+          clientConnBox.classList.remove('hidden');
+          btnConnect.classList.add('hidden');
+          btnDisconnect.classList.remove('hidden');
+        } else {
+          tabDot.className = 'w-2 h-2 rounded-full bg-slate-300';
+          pill.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5';
+          pillDot.className = 'w-2 h-2 rounded-full bg-slate-400';
+          pillText.textContent = 'Uzaktan: Kapalı';
+          banner.classList.add('hidden');
+
+          hostBadge.textContent = 'KAPALI';
+          hostBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600';
+          hostActiveBox.classList.add('hidden');
+          btnStartHost.classList.remove('hidden');
+          btnStopHost.classList.add('hidden');
+          btnNewPin.classList.add('hidden');
+
+          clientBadge.textContent = 'BAĞLI DEĞİL';
+          clientBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600';
+          clientConnBox.classList.add('hidden');
+          btnConnect.classList.remove('hidden');
+          btnDisconnect.classList.add('hidden');
+        }
+
+        updateSummaryUI();
+      }
+
+      function renderRemoteLogs() {
+        const hostLogEl = document.getElementById('remote-host-log');
+        const clientLogEl = document.getElementById('remote-client-log');
+
+        if (hostLogEl) {
+          if (state.remote.hostLog.length === 0) {
+            hostLogEl.innerHTML = 'Henüz uzaktan baskı isteği gelmedi.';
+          } else {
+            hostLogEl.innerHTML = '';
+            state.remote.hostLog.forEach(entry => {
+              const div = document.createElement('div');
+              div.className = 'bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-slate-800';
+              div.innerHTML = `
+                <div class="min-w-0">
+                  <p class="font-extrabold truncate">${escapeHtml(entry.summary)}</p>
+                  <p class="text-[10px] text-slate-500">${escapeHtml(entry.time)} • ${entry.count} etiket (${entry.w}×${entry.h} mm)</p>
+                </div>
+                <button type="button" class="reprint-btn shrink-0 bg-slate-900 hover:bg-slate-700 text-white font-bold text-[10px] px-2 py-1 rounded-md cursor-pointer">Yazdır</button>
+              `;
+              div.querySelector('.reprint-btn').addEventListener('click', () => {
+                executeRemotePrintPayload(entry.payload, true);
+              });
+              hostLogEl.appendChild(div);
+            });
+          }
+        }
+
+        if (clientLogEl) {
+          if (state.remote.clientLog.length === 0) {
+            clientLogEl.innerHTML = 'Henüz gönderilen baskı yok.';
+          } else {
+            clientLogEl.innerHTML = '';
+            state.remote.clientLog.forEach(entry => {
+              const div = document.createElement('div');
+              div.className = 'bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-slate-800';
+              div.innerHTML = `
+                <div class="min-w-0">
+                  <p class="font-extrabold truncate">${escapeHtml(entry.summary)}</p>
+                  <p class="text-[10px] text-slate-500">${escapeHtml(entry.time)} • ${entry.count} etiket</p>
+                </div>
+                <span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${entry.ack ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
+                  ${entry.ack ? '✓ İletildi' : 'Gönderildi'}
+                </span>
+              `;
+              clientLogEl.appendChild(div);
+            });
+          }
+        }
+      }
+
+      function destroyRemotePeer() {
+        if (state.remote.connectTimer) {
+          clearTimeout(state.remote.connectTimer);
+          state.remote.connectTimer = null;
+        }
+        try {
+          if (state.remote.clientConn) state.remote.clientConn.close();
+        } catch (e) {}
+        state.remote.hostConns.forEach(c => { try { c.close(); } catch (e) {} });
+        state.remote.hostConns = [];
+        state.remote.clientConn = null;
+        try {
+          if (state.remote.peer) state.remote.peer.destroy();
+        } catch (e) {}
+        state.remote.peer = null;
+        state.remote.connected = false;
+        state.remote.mode = 'none';
+      }
+
+      function executeRemotePrintPayload(payload, forcePrint) {
+        if (!payload || !Array.isArray(payload.jobs) || payload.jobs.length === 0) return;
+
+        if (payload.labelW && payload.labelH) {
+          updateLabelDimensions(payload.labelW, payload.labelH, false);
+        }
+
+        state.remote.lastRemoteJob = payload.jobs[0];
+        state.remote.activePrintJobs = payload.jobs;
+        populatePrintArea();
+
+        if (state.activeTab === 'remote') {
+          renderActivePreview();
+        }
+
+        const shouldAutoPrint = forcePrint || document.getElementById('remote-auto-print').checked;
+        if (shouldAutoPrint) {
+          const origTitle = document.title;
+          document.title = '';
+          setTimeout(() => {
+            window.print();
+            setTimeout(() => {
+              document.title = origTitle;
+              state.remote.activePrintJobs = null;
+            }, 600);
+          }, 120);
+        } else {
+          state.remote.activePrintJobs = null;
+        }
+      }
+
+      function startRemoteHost(forceNewPin) {
+        if (typeof Peer === 'undefined') {
+          showToast('Uzaktan bağlantı kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.', 'error');
+          return;
+        }
+
+        destroyRemotePeer();
+
+        let pin = '';
+        if (!forceNewPin) {
+          try { pin = localStorage.getItem(STORAGE_KEY_REMOTE_PIN) || ''; } catch (e) {}
+        }
+        if (!/^\d{6}$/.test(pin)) {
+          pin = generateRemotePin();
+        }
+        try { localStorage.setItem(STORAGE_KEY_REMOTE_PIN, pin); } catch (e) {}
+
+        state.remote.mode = 'host';
+        state.remote.pin = pin;
+
+        const hostBadge = document.getElementById('remote-host-status-badge');
+        if (hostBadge) {
+          hostBadge.textContent = 'BAŞLATILIYOR...';
+          hostBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-blue-100 text-blue-800';
+        }
+
+        try {
+          const peer = new Peer('erd-prn-' + pin, PEER_CONFIG);
+          state.remote.peer = peer;
+
+          peer.on('open', () => {
+            state.remote.connected = true;
+            document.getElementById('remote-host-pin-display').textContent = pin;
+
+            // Eşleştirme QR Kodu Oluştur
+            const qrTarget = document.getElementById('remote-host-qr');
+            const qrPayload = /^https?:$/i.test(location.protocol)
+              ? `${location.origin}${location.pathname}?pair=${pin}`
+              : `ERD-PAIR:${pin}`;
+            renderQrCodeBox(qrTarget, qrPayload, 140);
+
+            updateRemoteUI();
+            showToast(`PC Yazıcı İstasyonu hazır! Kod: ${pin}`, 'success');
+          });
+
+          peer.on('connection', (conn) => {
+            conn.on('open', () => {
+              state.remote.hostConns.push(conn);
+              updateRemoteUI();
+              playScannerBeep(1200, 90);
+              showToast('📱 Bir telefon PC Yazıcıya bağlandı!', 'success');
+              try {
+                conn.send({ type: 'HELLO', labelW: state.labelW, labelH: state.labelH });
+              } catch (e) {}
+            });
+
+            conn.on('data', (payload) => {
+              if (!payload || typeof payload !== 'object') return;
+              if (payload.type === 'PRINT_JOB' && Array.isArray(payload.jobs) && payload.jobs.length > 0) {
+                const now = new Date();
+                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+                state.remote.hostLog.unshift({
+                  time: timeStr,
+                  summary: payload.summary || 'Uzaktan Etiket',
+                  count: payload.jobs.length,
+                  w: payload.labelW || state.labelW,
+                  h: payload.labelH || state.labelH,
+                  payload
+                });
+                if (state.remote.hostLog.length > 20) state.remote.hostLog.pop();
+                renderRemoteLogs();
+
+                // Telefona teslim onayı gönder
+                try {
+                  conn.send({ type: 'PRINT_ACK', jobId: payload.jobId, count: payload.jobs.length });
+                } catch (e) {}
+
+                playScannerBeep(1600, 120);
+                showToast(`📡 Telefondan ${payload.jobs.length} etiket geldi!`, 'info');
+                executeRemotePrintPayload(payload, false);
+              }
+            });
+
+            conn.on('close', () => {
+              state.remote.hostConns = state.remote.hostConns.filter(c => c !== conn);
+              updateRemoteUI();
+              showToast('Bağlı telefon ayrıldı.', 'info');
+            });
+
+            conn.on('error', () => {
+              state.remote.hostConns = state.remote.hostConns.filter(c => c !== conn);
+              updateRemoteUI();
+            });
+          });
+
+          peer.on('disconnected', () => {
+            if (state.remote.mode === 'host' && state.remote.peer && !state.remote.peer.destroyed) {
+              try { state.remote.peer.reconnect(); } catch (e) {}
+            }
+          });
+
+          peer.on('error', (err) => {
+            console.error('Host Peer error:', err);
+            if (err && err.type === 'unavailable-id') {
+              showToast('Kod kullanımda, yeni kod oluşturuluyor...', 'info');
+              startRemoteHost(true);
+              return;
+            }
+            showToast('PC İstasyonu bağlantı hatası oluştu. Tekrar deneyin.', 'error');
+            destroyRemotePeer();
+            updateRemoteUI();
+          });
+        } catch (err) {
+          console.error(err);
+          showToast('PC İstasyonu başlatılamadı.', 'error');
+          destroyRemotePeer();
+          updateRemoteUI();
+        }
+      }
+
+      function stopRemoteHost() {
+        destroyRemotePeer();
+        updateRemoteUI();
+        showToast('PC Yazıcı İstasyonu kapatıldı.', 'info');
+      }
+
+      function connectToRemoteHost(pinRaw) {
+        if (typeof Peer === 'undefined') {
+          showToast('Uzaktan bağlantı kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.', 'error');
+          return;
+        }
+        const pin = String(pinRaw || '').replace(/\D/g, '').slice(0, 6);
+        if (pin.length !== 6) {
+          showToast('Lütfen PC ekranındaki 6 haneli kodu girin.', 'error');
+          return;
+        }
+
+        destroyRemotePeer();
+        state.remote.mode = 'client';
+        state.remote.pin = pin;
+
+        const clientBadge = document.getElementById('remote-client-status-badge');
+        if (clientBadge) {
+          clientBadge.textContent = 'BAĞLANIYOR...';
+          clientBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-blue-100 text-blue-800';
+        }
+
+        try {
+          const peer = new Peer(undefined, PEER_CONFIG);
+          state.remote.peer = peer;
+
+          state.remote.connectTimer = setTimeout(() => {
+            if (!state.remote.connected) {
+              destroyRemotePeer();
+              updateRemoteUI();
+              showToast('PC İstasyonuna ulaşılamadı. PC\'de istasyonun açık olduğundan ve kodun doğru olduğundan emin olun.', 'error');
+            }
+          }, 12000);
+
+          peer.on('open', () => {
+            const conn = peer.connect('erd-prn-' + pin, { reliable: true });
+            state.remote.clientConn = conn;
+
+            conn.on('open', () => {
+              if (state.remote.connectTimer) {
+                clearTimeout(state.remote.connectTimer);
+                state.remote.connectTimer = null;
+              }
+              state.remote.connected = true;
+              updateRemoteUI();
+              playScannerBeep(1500, 100);
+              showToast(`✓ PC Yazıcıya bağlanıldı! (Kod: ${pin})`, 'success');
+            });
+
+            conn.on('data', (msg) => {
+              if (!msg || typeof msg !== 'object') return;
+              if (msg.type === 'PRINT_ACK') {
+                const entry = state.remote.clientLog.find(x => x.jobId === msg.jobId);
+                if (entry) entry.ack = true;
+                renderRemoteLogs();
+                playScannerBeep(1750, 90);
+                showToast(`✓ PC Yazıcıya ulaştı (${msg.count} etiket)!`, 'success');
+              } else if (msg.type === 'HELLO' && msg.labelW && msg.labelH) {
+                // PC'nin etiket ölçüsünü bilgi olarak alabiliriz (isteğe bağlı)
+              }
+            });
+
+            conn.on('close', () => {
+              destroyRemotePeer();
+              updateRemoteUI();
+              showToast('PC Yazıcı bağlantısı kesildi.', 'info');
+            });
+
+            conn.on('error', () => {
+              destroyRemotePeer();
+              updateRemoteUI();
+              showToast('PC Yazıcı bağlantısı koptu.', 'error');
+            });
+          });
+
+          peer.on('error', (err) => {
+            console.error('Client Peer error:', err);
+            destroyRemotePeer();
+            updateRemoteUI();
+            if (err && err.type === 'peer-unavailable') {
+              showToast(`"${pin}" kodlu PC İstasyonu bulunamadı. PC'de İstasyonu Başlat'a bastığınızdan emin olun.`, 'error');
+            } else {
+              showToast('Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.', 'error');
+            }
+          });
+        } catch (err) {
+          console.error(err);
+          destroyRemotePeer();
+          updateRemoteUI();
+          showToast('Bağlantı başlatılamadı.', 'error');
+        }
+      }
+
+      function disconnectRemoteClient() {
+        destroyRemotePeer();
+        updateRemoteUI();
+        showToast('PC Yazıcı bağlantısı kapatıldı.', 'info');
+      }
+
+      function sendJobsToRemotePc(jobs, summaryLabel) {
+        if (state.remote.mode !== 'client' || !state.remote.connected || !state.remote.clientConn) {
+          showToast('PC Yazıcı bağlı değil!', 'error');
+          return false;
+        }
+        if (!jobs || jobs.length === 0) {
+          showToast('Gönderilecek etiket bulunamadı!', 'error');
+          return false;
+        }
+
+        try {
+          const jobId = 'job_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+          const now = new Date();
+          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
+
+          state.remote.clientConn.send({
+            type: 'PRINT_JOB',
+            jobId,
+            labelW: state.labelW,
+            labelH: state.labelH,
+            summary: summaryLabel || 'Uzaktan Etiket',
+            jobs
+          });
+
+          state.remote.clientLog.unshift({
+            jobId,
+            time: timeStr,
+            summary: summaryLabel || 'Uzaktan Etiket',
+            count: jobs.length,
+            ack: false
+          });
+          if (state.remote.clientLog.length > 20) state.remote.clientLog.pop();
+          renderRemoteLogs();
+
+          showToast(`📡 ${jobs.length} etiket PC Yazıcıya gönderiliyor...`, 'info');
+          return true;
+        } catch (err) {
+          console.error('Remote send error:', err);
+          showToast('PC Yazıcıya gönderilemedi. Bağlantıyı kontrol edin.', 'error');
+          return false;
+        }
+      }
+
       function getPrintJobs() {
         const jobs = [];
         if (state.activeTab === 'excel') {
@@ -2616,6 +3716,13 @@ EDİNİZ</textarea>
               jobs.push({ type: 'excel', item, settings });
             }
           });
+        } else if (state.activeTab === 'camera') {
+          const settings = getCameraLabelSettings();
+          const item = { ...state.camera.item };
+          const count = Math.max(1, parseInt(document.getElementById('cam-qty').value, 10) || 1);
+          for (let k = 0; k < count; k++) {
+            jobs.push({ type: 'excel', item, settings });
+          }
         } else if (state.activeTab === 'text') {
           const settings = getTextSettings();
           const count = Math.max(1, parseInt(document.getElementById('txt-copy-count').value, 10) || 1);
@@ -2635,6 +3742,8 @@ EDİNİZ</textarea>
               jobs.push(entry.job);
             }
           });
+        } else if (state.activeTab === 'remote' && state.remote.lastRemoteJob) {
+          jobs.push(state.remote.lastRemoteJob);
         }
         return jobs;
       }
@@ -2644,12 +3753,27 @@ EDİNİZ</textarea>
         const total = jobs.length;
         const modeNames = {
           excel: 'Excel Barkod',
+          camera: 'Kamera Barkod',
           text: 'Serbest Yazı',
           skt: 'ÜRT/SKT Etiketi',
-          queue: 'Baskı Kuyruğu'
+          queue: 'Baskı Kuyruğu',
+          remote: 'Uzaktan Yazıcı'
         };
-        document.getElementById('print-summary-text').textContent = `${modeNames[state.activeTab]} • ${total} Etiket (${state.labelW}×${state.labelH} mm)`;
-        document.getElementById('btn-print-label').textContent = total > 0 ? `Yazdır (${total})` : 'Yazdır';
+        const isRemoteRedirect = state.remote.mode === 'client' &&
+          state.remote.connected &&
+          document.getElementById('remote-redirect-print').checked;
+
+        document.getElementById('print-summary-text').textContent = `${modeNames[state.activeTab]} • ${total} Etiket (${state.labelW}×${state.labelH} mm)${isRemoteRedirect ? ' • 📡 PC Yazıcı' : ''}`;
+        document.getElementById('btn-print-label').textContent = isRemoteRedirect
+          ? (total > 0 ? `PC'ye Gönder (${total})` : "PC'ye Gönder")
+          : (total > 0 ? `Yazdır (${total})` : 'Yazdır');
+
+        const secBtn = document.getElementById('btn-print-secondary');
+        if (secBtn) {
+          secBtn.innerHTML = isRemoteRedirect
+            ? '<span>📡 PC Yazıcıya Gönder</span>'
+            : '<span>🖨 Yazıcıdan Çıkar</span>';
+        }
       }
 
       function renderActivePreview() {
@@ -2673,6 +3797,9 @@ EDİNİZ</textarea>
             idxLabel.textContent = `${state.previewIndex + 1} / ${list.length}`;
             container.appendChild(createExcelLabelNode(list[state.previewIndex], null, true));
           }
+        } else if (state.activeTab === 'camera') {
+          navBar.classList.add('hidden');
+          container.appendChild(createExcelLabelNode(state.camera.item, getCameraLabelSettings(), false));
         } else if (state.activeTab === 'text') {
           navBar.classList.add('hidden');
           container.appendChild(createTextLabelNode());
@@ -2703,6 +3830,29 @@ EDİNİZ</textarea>
             idxLabel.textContent = `${state.queuePreviewIndex + 1} / ${state.queue.length}`;
             container.appendChild(buildLabelNodeForJob(state.queue[state.queuePreviewIndex].job, false));
           }
+        } else if (state.activeTab === 'remote') {
+          navBar.classList.add('hidden');
+          if (state.remote.lastRemoteJob) {
+            container.appendChild(buildLabelNodeForJob(state.remote.lastRemoteJob, false));
+          } else {
+            container.appendChild(createTextLabelNode({
+              text: state.remote.connected
+                ? (state.remote.mode === 'host' ? `PC İSTASYONU AKTİF\nKOD: ${state.remote.pin}\nBASKI BEKLENİYOR` : `PC YAZICI BAĞLI\nKOD: ${state.remote.pin}\nHAZIR`)
+                : 'UZAKTAN YAZICI\nPC & TELEFON\nBAĞLANTI KÖPRÜSÜ',
+              fontSize: 14,
+              autofit: true,
+              leading: 1.18,
+              fontFamily: 'Inter, Arial, sans-serif',
+              align: 'center',
+              border: 'solid-thin',
+              icon: 'check',
+              uppercase: true,
+              firstAccent: false,
+              invertHeader: true,
+              invertAll: false,
+              addCode: false
+            }));
+          }
         }
 
         updateBcInspectorUI();
@@ -2715,7 +3865,7 @@ EDİNİZ</textarea>
       function populatePrintArea() {
         const printArea = document.getElementById('print-area');
         printArea.innerHTML = '';
-        const jobs = getPrintJobs();
+        const jobs = state.remote.activePrintJobs || getPrintJobs();
         if (jobs.length === 0) return 0;
 
         const frag = document.createDocumentFragment();
@@ -2729,6 +3879,29 @@ EDİNİZ</textarea>
       }
 
       function triggerDirectPrint() {
+        const isRemoteRedirect = state.remote.mode === 'client' &&
+          state.remote.connected &&
+          document.getElementById('remote-redirect-print').checked;
+
+        if (isRemoteRedirect) {
+          const jobs = getPrintJobs();
+          if (jobs.length === 0) {
+            showToast('PC Yazıcıya gönderilecek etiket bulunamadı!', 'error');
+            return;
+          }
+          const summaryMap = {
+            excel: 'Excel Barkod Listesi',
+            camera: state.camera.item.name || 'Kamera Barkod',
+            text: (document.getElementById('free-text-input').value.split('\n')[0] || 'Serbest Yazı').trim(),
+            skt: document.getElementById('skt-product').value.trim() || 'ÜRT/SKT Etiketi',
+            queue: 'Karışık Baskı Kuyruğu',
+            remote: 'Uzaktan Etiket'
+          };
+          sendJobsToRemotePc(jobs, summaryMap[state.activeTab]);
+          return;
+        }
+
+        state.remote.activePrintJobs = null;
         const count = populatePrintArea();
         if (count === 0) {
           showToast('Yazdırılacak etiket bulunamadı!', 'error');
@@ -2833,12 +4006,16 @@ EDİNİZ</textarea>
             const list = getFilteredSortedExcelItems();
             const cur = list[state.previewIndex] || { name: 'SALÇA DOMATES', code: '02.01.01.0002', barcode: '2010100020004' };
             node = createExcelLabelNode(cur, null, false);
+          } else if (state.activeTab === 'camera') {
+            node = createExcelLabelNode(state.camera.item, getCameraLabelSettings(), false);
           } else if (state.activeTab === 'text') {
             node = createTextLabelNode();
           } else if (state.activeTab === 'skt') {
             node = createSktLabelNode();
           } else if (state.activeTab === 'queue' && state.queue[state.queuePreviewIndex]) {
             node = buildLabelNodeForJob(state.queue[state.queuePreviewIndex].job, false);
+          } else if (state.activeTab === 'remote' && state.remote.lastRemoteJob) {
+            node = buildLabelNodeForJob(state.remote.lastRemoteJob, false);
           }
           if (!node) return;
           sandbox.appendChild(node);
@@ -2866,6 +4043,9 @@ EDİNİZ</textarea>
       // 11. SEKME GEÇİŞİ VE OLAY DİNLEYİCİLERİ
       // ==========================================================
       function switchTab(tabName) {
+        if (state.activeTab === 'camera' && tabName !== 'camera' && state.camera.running) {
+          stopCameraScanner();
+        }
         state.activeTab = tabName;
         document.querySelectorAll('.mode-panel').forEach(p => p.classList.add('hidden'));
         const activePanel = document.getElementById('panel-' + tabName);
@@ -2887,12 +4067,9 @@ EDİNİZ</textarea>
           btn.addEventListener('click', () => switchTab(btn.dataset.tab));
         });
 
-        // Etiket ölçüsü seçici
-        const sizePreset = document.getElementById('size-preset');
-        const customBox = document.getElementById('custom-size-inputs');
-        const customW = document.getElementById('custom-w');
-        const customH = document.getElementById('custom-h');
-
+        // Uzaktan Bağlantı Hızlı Durum Hapı & Banner Butonu
+        document.getElementById('remote-header-pill').addEventListener('click', () => switchTab('remote'));
+        document.getElementById('btn-banner-open-remote').addEventListener('click', () => switchTab('remote'));
         sizePreset.addEventListener('change', () => {
           if (sizePreset.value === 'custom') {
             customBox.classList.remove('hidden');
@@ -2926,6 +4103,150 @@ EDİNİZ</textarea>
         });
         window.addEventListener('beforeprint', () => {
           populatePrintArea();
+        });
+        window.addEventListener('afterprint', () => {
+          state.remote.activePrintJobs = null;
+        });
+
+        // Kamera Okutucu Olayları
+        document.getElementById('btn-cam-start').addEventListener('click', () => {
+          state.camera.pairScanMode = false;
+          startCameraScanner();
+        });
+        document.getElementById('btn-cam-stop').addEventListener('click', stopCameraScanner);
+        document.getElementById('btn-cam-switch').addEventListener('click', switchCameraDevice);
+
+        const camFileInput = document.getElementById('cam-file-input');
+        document.getElementById('btn-cam-file').addEventListener('click', () => camFileInput.click());
+        camFileInput.addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) scanBarcodeFromFile(e.target.files[0]);
+          camFileInput.value = '';
+        });
+
+        const camManualInput = document.getElementById('cam-manual-code');
+        const triggerManualLookup = () => {
+          const val = camManualInput.value.trim();
+          if (!val) {
+            showToast('Lütfen bir barkod numarası girin veya okutun.', 'error');
+            return;
+          }
+          processScannedCode(val);
+          camManualInput.value = '';
+        };
+        document.getElementById('btn-cam-manual-lookup').addEventListener('click', triggerManualLookup);
+        camManualInput.addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            triggerManualLookup();
+          }
+        });
+
+        ['cam-name', 'cam-code', 'cam-barcode', 'cam-note', 'cam-format', 'cam-qty'].forEach(id => {
+          const handler = () => {
+            state.camera.item = {
+              name: document.getElementById('cam-name').value.trim() || 'ÜRÜN ADI',
+              code: document.getElementById('cam-code').value.trim(),
+              barcode: document.getElementById('cam-barcode').value.trim(),
+              note: document.getElementById('cam-note').value.trim()
+            };
+            renderActivePreview();
+          };
+          document.getElementById(id).addEventListener('input', handler);
+          document.getElementById(id).addEventListener('change', handler);
+        });
+
+        document.getElementById('btn-cam-add-excel').addEventListener('click', () => {
+          const it = state.camera.item;
+          if (!it.barcode && !it.name) {
+            showToast('Önce bir ürün okutun veya bilgi girin.', 'error');
+            return;
+          }
+          state.items.push({
+            id: 'cam_' + Date.now(),
+            origIdx: state.items.length,
+            name: it.name,
+            code: it.code.replace(/^KOD:\s*/i, ''),
+            barcode: it.barcode,
+            qty: Math.max(1, parseInt(document.getElementById('cam-qty').value, 10) || 1),
+            selected: true
+          });
+          renderExcelTable();
+          showToast(`"${it.name}" Excel ürün listesine eklendi.`, 'success');
+        });
+
+        document.getElementById('btn-cam-to-queue').addEventListener('click', () => {
+          const it = { ...state.camera.item };
+          const qty = Math.max(1, parseInt(document.getElementById('cam-qty').value, 10) || 1);
+          const settings = getCameraLabelSettings();
+          state.queue.push({
+            id: 'q_' + Date.now(),
+            badge: 'KAMERA',
+            title: it.name || it.barcode || 'Kamera Barkod',
+            qty,
+            job: { type: 'excel', item: it, settings }
+          });
+          renderQueueList();
+          showToast('Okutulan ürün baskı kuyruğuna eklendi.', 'success');
+        });
+
+        document.getElementById('btn-cam-print-now').addEventListener('click', triggerDirectPrint);
+
+        document.getElementById('btn-cam-clear-history').addEventListener('click', () => {
+          state.camera.history = [];
+          renderCameraHistory();
+          showToast('Okutma geçmişi temizlendi.', 'info');
+        });
+
+        // Uzaktan Yazıcı (PC İstasyonu & Telefon Bağlantısı) Olayları
+        document.getElementById('btn-remote-start-host').addEventListener('click', () => startRemoteHost(false));
+        document.getElementById('btn-remote-stop-host').addEventListener('click', stopRemoteHost);
+        document.getElementById('btn-remote-new-pin').addEventListener('click', () => startRemoteHost(true));
+
+        document.getElementById('btn-copy-remote-pin').addEventListener('click', () => {
+          if (copyTextSafe(state.remote.pin)) {
+            showToast(`Bağlantı kodu (${state.remote.pin}) kopyalandı!`, 'success');
+          }
+        });
+
+        document.getElementById('btn-remote-connect').addEventListener('click', () => {
+          connectToRemoteHost(document.getElementById('remote-join-code').value);
+        });
+        document.getElementById('remote-join-code').addEventListener('keydown', (e) => {
+          if (e.key === 'Enter') {
+            e.preventDefault();
+            connectToRemoteHost(e.target.value);
+          }
+        });
+        document.getElementById('btn-remote-disconnect').addEventListener('click', disconnectRemoteClient);
+
+        document.getElementById('btn-remote-scan-qr').addEventListener('click', () => {
+          state.camera.pairScanMode = true;
+          switchTab('camera');
+          startCameraScanner();
+        });
+
+        document.getElementById('remote-redirect-print').addEventListener('change', updateSummaryUI);
+
+        document.getElementById('btn-remote-test-send').addEventListener('click', () => {
+          const testJob = {
+            type: 'text',
+            settings: {
+              text: `UZAKTAN BASKI\nBAĞLANTI BAŞARILI\n${formatDateTR(new Date())}`,
+              fontSize: 16,
+              autofit: true,
+              leading: 1.18,
+              fontFamily: 'Inter, Arial, sans-serif',
+              align: 'center',
+              border: 'solid-thick',
+              icon: 'check',
+              uppercase: true,
+              firstAccent: false,
+              invertHeader: true,
+              invertAll: false,
+              addCode: false
+            }
+          };
+          sendJobsToRemotePc([testJob], 'Test Etiketi');
         });
 
         // Chrome Yazıcı Rehberi Modalı
@@ -3317,7 +4638,7 @@ EDİNİZ</textarea>
             document.querySelectorAll('.zoom-btn').forEach(b => {
               b.className = 'zoom-btn px-2 py-1 rounded text-slate-600 hover:text-slate-900 cursor-pointer';
             });
-            btn.className = 'zoom-btn px-2 py-1 rounded bg-white shadow-xs text-slate-900 cursor-pointer';
+            btn.className = 'zoom-btn px-2 py-1 rounded bg-white shadow-sm text-slate-900 cursor-pointer';
           });
         });
 
@@ -3389,7 +4710,20 @@ EDİNİZ</textarea>
         renderPresetTemplates();
         updateLabelDimensions(70, 44, false);
         renderQueueList();
+        renderCameraHistory();
+        updateRemoteUI();
         renderActivePreview();
+
+        // URL'de ?pair=XXXXXX parametresi varsa telefondan otomatik PC'ye bağlan
+        try {
+          const params = new URLSearchParams(window.location.search);
+          const autoPair = params.get('pair');
+          if (autoPair && /^\d{6}$/.test(autoPair)) {
+            document.getElementById('remote-join-code').value = autoPair;
+            switchTab('remote');
+            setTimeout(() => connectToRemoteHost(autoPair), 400);
+          }
+        } catch (e) {}
       }
 
       if (document.readyState === 'loading') {
