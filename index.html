@@ -76,6 +76,45 @@
       print-color-adjust: exact !important;
     }
 
+    /* Serbest Gezme (Sürükle-Bırak) Öğe Stilleri - Sadece Önizlemede Görünür */
+    .bc-draggable {
+      cursor: grab;
+      touch-action: none;
+      user-select: none;
+      border-radius: 2px;
+      outline: 1px dashed transparent;
+      transition: outline-color 0.12s ease, background-color 0.12s ease;
+    }
+
+    .bc-draggable:hover {
+      outline: 1px dashed rgba(37, 99, 235, 0.55);
+      background-color: rgba(37, 99, 235, 0.04);
+    }
+
+    .bc-draggable.is-selected {
+      outline: 1.5px dashed #2563eb;
+      background-color: rgba(37, 99, 235, 0.07);
+      z-index: 20 !important;
+    }
+
+    .bc-draggable.is-dragging {
+      cursor: grabbing;
+      outline: 1.5px solid #2563eb;
+      background-color: rgba(37, 99, 235, 0.10);
+    }
+
+    /* Önizleme Merkez Rehber Çizgisi (Sürüklerken) */
+    .snap-guide-v {
+      position: absolute;
+      top: 0;
+      bottom: 0;
+      left: 50%;
+      width: 0;
+      border-left: 1px dashed rgba(37, 99, 235, 0.5);
+      pointer-events: none;
+      z-index: 30;
+    }
+
     /* Önizleme Izgara Arka Planı */
     .preview-stage {
       background-color: #f1f5f9;
@@ -140,6 +179,14 @@
         page-break-after: auto !important;
         break-after: auto !important;
       }
+
+      .bc-draggable, .bc-draggable.is-selected {
+        outline: none !important;
+        background-color: transparent !important;
+      }
+      .snap-guide-v {
+        display: none !important;
+      }
     }
 
     /* İnce Kaydırma Çubuğu */
@@ -170,11 +217,11 @@
               ERD Termal Etiket Stüdyosu
             </h1>
             <span class="text-[10px] font-extrabold uppercase tracking-wider bg-emerald-100 text-emerald-800 px-2 py-0.5 rounded-full">
-              PRO v2.0
+              PRO v2.5
             </span>
           </div>
           <p class="text-xs text-slate-500 font-medium">
-            Excel Barkod • Serbest Yazı • ÜRT/SKT • QR Kod • Doğrudan Yazdır &amp; PDF İndir
+            Excel Barkod (Serbest Gezme) • Serbest Yazı • ÜRT/SKT • QR Kod • Yazdır &amp; PDF
           </p>
         </div>
       </div>
@@ -185,7 +232,7 @@
         <div class="flex items-center gap-1.5 bg-slate-100 p-1 rounded-xl border border-slate-200 text-xs">
           <span class="pl-2 font-bold text-slate-600 hidden xl:inline">Ölçü:</span>
           <select id="size-preset" class="bg-white border border-slate-200 rounded-lg px-2 py-1.5 font-bold text-slate-800 focus:outline-none focus:ring-2 focus:ring-slate-900 cursor-pointer">
-            <option value="70x44" selected>70 × 44 mm (TAC)</option>
+            <option value="70x44" selected>70 × 44 mm (ERD)</option>
             <option value="64x38">64 × 38 mm</option>
             <option value="60x40">60 × 40 mm</option>
             <option value="50x30">50 × 30 mm</option>
@@ -328,16 +375,27 @@
 
           <!-- 2. Barkod ve Tipografi Ayarları -->
           <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5">
-            <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2 mb-4">
-              <span class="w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-black">2</span>
-              Barkod, Font &amp; Düzen Ayarları
-            </h2>
+            <div class="flex flex-wrap items-center justify-between gap-2 mb-4">
+              <h2 class="text-sm font-extrabold text-slate-900 flex items-center gap-2">
+                <span class="w-6 h-6 rounded-lg bg-slate-900 text-white flex items-center justify-center text-xs font-black">2</span>
+                Barkod, Font &amp; Serbest Konum Ayarları
+              </h2>
+              <div class="flex items-center gap-2">
+                <label class="inline-flex items-center gap-1.5 text-xs font-extrabold text-blue-700 bg-blue-50 border border-blue-200 px-2.5 py-1.5 rounded-lg cursor-pointer select-none">
+                  <input type="checkbox" id="bc-free-mode" checked class="rounded border-blue-400 text-blue-600" />
+                  <span>✋ Serbest Gezme</span>
+                </label>
+                <button type="button" id="btn-reset-bc-layout" class="text-xs font-bold text-slate-600 hover:text-slate-900 bg-slate-100 hover:bg-slate-200 px-2.5 py-1.5 rounded-lg transition cursor-pointer" title="Tüm konumları ve boyutları varsayılana sıfırla">
+                  ↺ Düzeni Sıfırla
+                </button>
+              </div>
+            </div>
 
             <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">Barkod / Kod Türü</label>
                 <select id="bc-format" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900">
-                  <option value="CODE128" selected>Code 128 (Önerilen / TAC)</option>
+                  <option value="CODE128" selected>Code 128 (Önerilen / ERD)</option>
                   <option value="EAN13">EAN-13 (13 Haneli)</option>
                   <option value="CODE39">Code 39</option>
                   <option value="QR">QR Kod (Karekod)</option>
@@ -369,6 +427,7 @@
                 <select id="bc-align" class="w-full text-xs font-bold bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900">
                   <option value="center" selected>Tam Ortala</option>
                   <option value="left">Sola Yasla</option>
+                  <option value="right">Sağa Yasla</option>
                 </select>
               </div>
 
@@ -390,14 +449,35 @@
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   Barkod Yüksekliği: <span id="bc-height-val" class="text-slate-900">13.5 mm</span>
                 </label>
-                <input type="range" id="bc-height" min="8" max="22" step="0.5" value="13.5" class="w-full accent-slate-900 mt-1" />
+                <input type="range" id="bc-height" min="6" max="26" step="0.5" value="13.5" class="w-full accent-slate-900 mt-1" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  Barkod Genişliği: <span id="bc-width-val" class="text-slate-900">%88</span>
+                </label>
+                <input type="range" id="bc-width" min="40" max="98" step="2" value="88" class="w-full accent-slate-900 mt-1" />
               </div>
 
               <div>
                 <label class="block text-xs font-bold text-slate-700 mb-1">
                   İsim Punto Ölçeği: <span id="bc-font-scale-val" class="text-slate-900">%100</span>
                 </label>
-                <input type="range" id="bc-font-scale" min="70" max="140" step="5" value="100" class="w-full accent-slate-900 mt-1" />
+                <input type="range" id="bc-font-scale" min="60" max="180" step="5" value="100" class="w-full accent-slate-900 mt-1" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  Stok Kodu Punto: <span id="bc-code-size-val" class="text-slate-900">9.2 pt</span>
+                </label>
+                <input type="range" id="bc-code-size" min="6" max="18" step="0.5" value="9.2" class="w-full accent-slate-900 mt-1" />
+              </div>
+
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">
+                  Barkod Rakam Punto: <span id="bc-val-size-val" class="text-slate-900">9.2 pt</span>
+                </label>
+                <input type="range" id="bc-val-size" min="6" max="18" step="0.5" value="9.2" class="w-full accent-slate-900 mt-1" />
               </div>
 
               <div>
@@ -792,6 +872,53 @@ EDİNİZ</textarea>
             </div>
           </div>
 
+          <!-- BARKOD SERBEST GEZME & YAZI BÜYÜTME KONTROL ÇUBUĞU -->
+          <div id="bc-inspector-bar" class="px-4 py-3 bg-blue-50/70 border-t border-blue-100 space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-1.5">
+              <span class="text-[11px] font-extrabold text-blue-900 flex items-center gap-1">
+                <span>✋ Serbest Gezme:</span>
+                <span class="font-semibold text-blue-700">Öğeyi sürükleyin veya seçip büyütün</span>
+              </span>
+              <button type="button" id="btn-bc-center-all" class="text-[11px] font-extrabold text-blue-700 hover:text-blue-900 bg-white border border-blue-200 px-2 py-0.5 rounded-md cursor-pointer" title="Tüm öğeleri yatayda tam ortala">
+                ↔ Tümünü Ortala
+              </button>
+            </div>
+
+            <!-- Öğe Seçim Hapları -->
+            <div id="bc-el-pills" class="flex flex-wrap gap-1.5 text-[11px] font-bold">
+              <button type="button" data-el="name" class="bc-pill px-2.5 py-1 rounded-lg bg-slate-900 text-white cursor-pointer">Ürün Adı</button>
+              <button type="button" data-el="code" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Stok Kodu</button>
+              <button type="button" data-el="barcode" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Barkod / QR</button>
+              <button type="button" data-el="value" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Rakam</button>
+              <button type="button" data-el="note" class="bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer">Ek Not</button>
+            </div>
+
+            <!-- Seçili Öğe Boyut & Konum Kontrolleri -->
+            <div class="flex flex-wrap items-center gap-2 text-xs pt-0.5">
+              <!-- Yazı Büyüt / Küçült (veya Barkod Boyutu) -->
+              <div class="flex items-center gap-1 bg-white border border-blue-200 rounded-lg p-1">
+                <button type="button" id="btn-el-smaller" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-black text-slate-800 cursor-pointer" title="Küçült">A-</button>
+                <span id="el-size-readout" class="px-1.5 font-extrabold text-slate-900 text-[11px] min-w-[46px] text-center">13.5 pt</span>
+                <button type="button" id="btn-el-bigger" class="w-7 h-7 rounded bg-slate-100 hover:bg-slate-200 font-black text-slate-800 cursor-pointer" title="Büyüt">A+</button>
+              </div>
+
+              <!-- X / Y Milimetre İnce Ayar -->
+              <div class="flex items-center gap-1 bg-white border border-blue-200 rounded-lg px-2 py-1 text-[11px] font-bold">
+                <span class="text-slate-500">X:</span>
+                <input type="number" id="el-pos-x" step="0.5" class="w-12 text-center font-extrabold text-slate-900 focus:outline-none" />
+                <span class="text-slate-300">|</span>
+                <span class="text-slate-500">Y:</span>
+                <input type="number" id="el-pos-y" step="0.5" class="w-12 text-center font-extrabold text-slate-900 focus:outline-none" />
+                <span class="text-slate-400">mm</span>
+              </div>
+
+              <!-- Hızlı Ortala -->
+              <button type="button" id="btn-el-center-x" class="px-2.5 py-1.5 rounded-lg bg-white hover:bg-blue-100 border border-blue-200 text-[11px] font-extrabold text-blue-800 cursor-pointer" title="Seçili öğeyi yatay ortala">
+                ↔ Ortala
+              </button>
+            </div>
+          </div>
+
           <!-- Excel / Kuyruk Gezinme Çubuğu -->
           <div id="preview-nav-bar" class="px-4 py-2.5 bg-slate-50 border-t border-slate-100 flex items-center justify-between text-xs">
             <button id="btn-prev-item" class="px-2.5 py-1 rounded-lg bg-white border border-slate-200 font-bold text-slate-700 hover:bg-slate-100 cursor-pointer">← Önceki</button>
@@ -905,11 +1032,11 @@ EDİNİZ</textarea>
   <div id="chrome-help-modal" class="hidden fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4">
     <div class="bg-white rounded-2xl shadow-xl border border-slate-200 w-full max-w-lg p-6 space-y-4">
       <div class="flex items-center justify-between border-b border-slate-100 pb-3">
-        <h3 class="text-base font-extrabold text-slate-900">PC Chrome Termal Yazıcı (TAC) Ayarları</h3>
+        <h3 class="text-base font-extrabold text-slate-900">PC Chrome Termal Yazıcı (ERD) Ayarları</h3>
         <button id="btn-close-chrome-help" class="text-slate-400 hover:text-slate-700 font-bold text-lg cursor-pointer">✕</button>
       </div>
       <ol class="space-y-2.5 text-xs text-slate-700 leading-relaxed list-decimal pl-4">
-        <li><strong>Hedef (Yazıcı):</strong> Bilgisayarınıza bağlı <strong>TAC / Termal Barkod Yazıcınızı</strong> seçin.</li>
+        <li><strong>Hedef (Yazıcı):</strong> Bilgisayarınıza bağlı <strong>Termal Barkod Yazıcınızı</strong> seçin.</li>
         <li><strong>Diğer Ayarlar &gt; Kağıt Boyutu:</strong> Windows Yazıcı Tercihlerinden tanımladığınız <strong>70 × 44 mm</strong> (veya seçtiğiniz ölçü) kağıdı seçin.</li>
         <li><strong>Kenar Boşlukları:</strong> Mutlaka <strong>Yok (None)</strong> olarak ayarlayın.</li>
         <li><strong>Ölçek:</strong> <strong>Varsayılan</strong> veya <strong>Özel: 100</strong> yapın ("Sayfaya Sığdır" seçmeyin).</li>
@@ -934,12 +1061,26 @@ EDİNİZ</textarea>
       // ==========================================================
       // 1. DURUM YÖNETİMİ (STATE) & 114 ŞABLON KÜTÜPHANESİ
       // ==========================================================
-      const STORAGE_KEY_TEMPLATES = 'tac_studio_pro_templates_v2';
+      const STORAGE_KEY_TEMPLATES = 'erd_studio_pro_templates_v2';
+      const STORAGE_KEY_BC_LAYOUT = 'erd_studio_bc_layout_v2';
+
+      function getDefaultBcLayout(w, h) {
+        const cx = Number((w / 2).toFixed(1));
+        const hr = h / 44;
+        return {
+          name:    { x: cx, y: Number((3.0 * hr).toFixed(1)),  wPct: 92, fontDelta: 0 },
+          code:    { x: cx, y: Number((12.5 * hr).toFixed(1)), wPct: 92, fontSize: 9.2 },
+          barcode: { x: cx, y: Number((18.0 * hr).toFixed(1)), wPct: 88, heightMm: Number((13.5 * hr).toFixed(1)) },
+          value:   { x: cx, y: Number((33.0 * hr).toFixed(1)), wPct: 92, fontSize: 9.2 },
+          note:    { x: cx, y: Number((38.2 * hr).toFixed(1)), wPct: 92, fontSize: 7.5 }
+        };
+      }
 
       const state = {
         activeTab: 'excel', // 'excel' | 'text' | 'skt' | 'queue'
         labelW: 70,
         labelH: 44,
+        zoom: 1,
         rawRows: [],
         headers: [],
         items: [], // { id, origIdx, name, code, barcode, qty, selected }
@@ -948,9 +1089,11 @@ EDİNİZ</textarea>
         activeTplCategory: 'all',
         templateSearchQuery: '',
         savedTemplates: [],
-        queue: [], // { id, title, badge, qty, builderType, payload }
+        queue: [], // { id, title, badge, qty, job }
         queuePreviewIndex: 0,
-        pdfCancelled: false
+        pdfCancelled: false,
+        selectedBcEl: 'name', // 'name' | 'code' | 'barcode' | 'value' | 'note'
+        bcLayout: getDefaultBcLayout(70, 44)
       };
 
       // 114 Adet Kategorili Hazır Şablon Kütüphanesi
@@ -1163,6 +1306,24 @@ EDİNİZ</textarea>
         return `L${yy}${mm}${dd}-${seq}`;
       }
 
+      function saveBcLayout() {
+        try {
+          localStorage.setItem(STORAGE_KEY_BC_LAYOUT, JSON.stringify(state.bcLayout));
+        } catch (e) {}
+      }
+
+      function loadBcLayout() {
+        try {
+          const raw = localStorage.getItem(STORAGE_KEY_BC_LAYOUT);
+          if (raw) {
+            const parsed = JSON.parse(raw);
+            if (parsed && parsed.name && parsed.barcode) {
+              state.bcLayout = Object.assign(getDefaultBcLayout(state.labelW, state.labelH), parsed);
+            }
+          }
+        } catch (e) {}
+      }
+
       // Yüksek Kontrastlı Siyah-Beyaz Vektör İkonlar
       function getIconSvg(name, color) {
         const c = color || '#000000';
@@ -1183,11 +1344,17 @@ EDİNİZ</textarea>
       // ==========================================================
       // 3. ETİKET BOYUTU VE DİNAMİK @page GÜNCELLEME
       // ==========================================================
-      function updateLabelDimensions(w, h) {
+      function updateLabelDimensions(w, h, resetLayoutIfChanged) {
         const width = Math.max(20, Math.min(210, Number(w) || 70));
         const height = Math.max(15, Math.min(297, Number(h) || 44));
+        const changed = width !== state.labelW || height !== state.labelH;
         state.labelW = width;
         state.labelH = height;
+
+        if (changed && resetLayoutIfChanged) {
+          state.bcLayout = getDefaultBcLayout(width, height);
+          saveBcLayout();
+        }
 
         document.documentElement.style.setProperty('--label-w', width + 'mm');
         document.documentElement.style.setProperty('--label-h', height + 'mm');
@@ -1212,7 +1379,7 @@ EDİNİZ</textarea>
       function renderBarcodeSvg(svgEl, value, format, heightMm) {
         const cleanVal = String(value || '').trim();
         if (!cleanVal) return false;
-        const pxHeight = Math.max(24, Math.round(heightMm * 3.78));
+        const pxHeight = Math.max(20, Math.round(heightMm * 3.78));
         try {
           JsBarcode(svgEl, cleanVal, {
             format: format === 'EAN13' ? 'EAN13' : (format === 'CODE39' ? 'CODE39' : 'CODE128'),
@@ -1229,7 +1396,6 @@ EDİNİZ</textarea>
           svgEl.style.display = 'block';
           return true;
         } catch (err) {
-          // EAN-13 geçersizse otomatik Code 128'e düş
           try {
             JsBarcode(svgEl, cleanVal, {
               format: 'CODE128',
@@ -1264,7 +1430,6 @@ EDİNİZ</textarea>
             colorLight: '#ffffff',
             correctLevel: QRCode.CorrectLevel.M
           });
-          // html2canvas uyumluluğu için canvas'ı kesin göster
           const canvas = containerEl.querySelector('canvas');
           const img = containerEl.querySelector('img');
           if (canvas) {
@@ -1282,31 +1447,257 @@ EDİNİZ</textarea>
       }
 
       // ==========================================================
-      // 5. ETİKET DOM OLUŞTURUCULAR (EXCEL / SERBEST YAZI / SKT)
+      // 5. ETİKET DOM OLUŞTURUCULAR (EXCEL SERBEST GEZME / YAZI / SKT)
       // ==========================================================
       function getExcelSettings() {
         return {
+          freeMode: document.getElementById('bc-free-mode').checked,
           format: document.getElementById('bc-format').value,
           fontFamily: document.getElementById('bc-font-family').value,
           align: document.getElementById('bc-align').value,
           codePrefix: document.getElementById('bc-code-prefix').value,
           border: document.getElementById('bc-border').value,
           bcHeight: parseFloat(document.getElementById('bc-height').value) || 13.5,
+          bcWidth: parseFloat(document.getElementById('bc-width').value) || 88,
           fontScale: (parseFloat(document.getElementById('bc-font-scale').value) || 100) / 100,
+          codeSize: parseFloat(document.getElementById('bc-code-size').value) || 9.2,
+          valSize: parseFloat(document.getElementById('bc-val-size').value) || 9.2,
           extraNote: document.getElementById('bc-extra-note').value.trim(),
           uppercase: document.getElementById('bc-uppercase').checked,
           showCode: document.getElementById('bc-show-code').checked,
-          showValue: document.getElementById('bc-show-value').checked
+          showValue: document.getElementById('bc-show-value').checked,
+          layout: JSON.parse(JSON.stringify(state.bcLayout))
         };
       }
 
-      function createExcelLabelNode(item, settings) {
+      function computeNameFontPt(displayName, s) {
+        const len = displayName.length;
+        let basePt = 13.5;
+        if (s.format === 'NONE') {
+          basePt = len <= 12 ? 22 : len <= 22 ? 18 : len <= 34 ? 15 : 12.5;
+        } else {
+          basePt = len <= 14 ? 13.5 : len <= 24 ? 11.8 : len <= 34 ? 10.2 : 9.0;
+        }
+        const hRatio = Math.min(1.5, Math.max(0.7, state.labelH / 44));
+        const delta = (s.layout && s.layout.name && s.layout.name.fontDelta) || 0;
+        return Math.max(6, Math.min(44, basePt * s.fontScale * hRatio + delta));
+      }
+
+      function attachBcDrag(domEl, elKey, labelRoot) {
+        domEl.classList.add('bc-draggable');
+        if (state.selectedBcEl === elKey) domEl.classList.add('is-selected');
+
+        domEl.addEventListener('pointerdown', (e) => {
+          e.preventDefault();
+          e.stopPropagation();
+
+          state.selectedBcEl = elKey;
+          updateBcInspectorUI();
+          labelRoot.querySelectorAll('.bc-draggable').forEach(n => n.classList.remove('is-selected'));
+          domEl.classList.add('is-selected', 'is-dragging');
+
+          const startClientX = e.clientX;
+          const startClientY = e.clientY;
+          const startX = state.bcLayout[elKey].x;
+          const startY = state.bcLayout[elKey].y;
+
+          const rect = labelRoot.getBoundingClientRect();
+          const pxPerMmX = rect.width / state.labelW;
+          const pxPerMmY = rect.height / state.labelH;
+
+          // Merkez snap rehberi
+          let guide = labelRoot.querySelector('.snap-guide-v');
+
+          const onMove = (ev) => {
+            const dxMm = (ev.clientX - startClientX) / pxPerMmX;
+            const dyMm = (ev.clientY - startClientY) / pxPerMmY;
+
+            let nx = startX + dxMm;
+            let ny = startY + dyMm;
+
+            // Merkeze 1.2mm yaklaşınca yumuşak mıknatıs (snap)
+            const centerMm = state.labelW / 2;
+            if (Math.abs(nx - centerMm) < 1.2) {
+              nx = centerMm;
+              if (!guide) {
+                guide = document.createElement('div');
+                guide.className = 'snap-guide-v';
+                labelRoot.appendChild(guide);
+              }
+            } else if (guide) {
+              guide.remove();
+              guide = null;
+            }
+
+            // Etiket sınırları içinde tut (hafif taşma paylı)
+            nx = Math.max(2, Math.min(state.labelW - 2, Math.round(nx * 2) / 2));
+            ny = Math.max(-1, Math.min(state.labelH - 3, Math.round(ny * 2) / 2));
+
+            state.bcLayout[elKey].x = nx;
+            state.bcLayout[elKey].y = ny;
+
+            domEl.style.left = nx + 'mm';
+            domEl.style.top = ny + 'mm';
+
+            const inpX = document.getElementById('el-pos-x');
+            const inpY = document.getElementById('el-pos-y');
+            if (inpX) inpX.value = nx;
+            if (inpY) inpY.value = ny;
+          };
+
+          const onUp = () => {
+            domEl.classList.remove('is-dragging');
+            if (guide) guide.remove();
+            window.removeEventListener('pointermove', onMove);
+            window.removeEventListener('pointerup', onUp);
+            saveBcLayout();
+          };
+
+          window.addEventListener('pointermove', onMove);
+          window.addEventListener('pointerup', onUp);
+        });
+      }
+
+      function createExcelLabelNode(item, settings, isPreview) {
         const s = settings || getExcelSettings();
+        const layout = s.layout || state.bcLayout;
         const label = document.createElement('div');
         label.className = 'thermal-label';
         label.style.width = state.labelW + 'mm';
         label.style.height = state.labelH + 'mm';
         label.style.fontFamily = s.fontFamily;
+
+        const rawName = String(item.name || '').trim() || 'ÜRÜN ADI';
+        const displayName = s.uppercase ? turkishUpper(rawName) : rawName;
+        const displayCode = String(item.code || '').trim();
+        const displayBarcode = String(item.barcode || '').trim();
+        const hRatio = Math.min(1.5, Math.max(0.7, state.labelH / 44));
+        const finalNamePt = computeNameFontPt(displayName, s);
+
+        // ========== SERBEST GEZME MODU (ABSOLUTE MİLİMETRİK) ==========
+        if (s.freeMode) {
+          label.style.display = 'block';
+          label.style.padding = '0';
+
+          // Opsiyonel Çerçeve
+          if (s.border === 'thin' || s.border === 'thick') {
+            const borderDiv = document.createElement('div');
+            borderDiv.style.position = 'absolute';
+            borderDiv.style.inset = '1.5mm';
+            borderDiv.style.border = s.border === 'thick' ? '0.9mm solid #000' : '0.45mm solid #000';
+            borderDiv.style.borderRadius = '1.6mm';
+            borderDiv.style.pointerEvents = 'none';
+            label.appendChild(borderDiv);
+          }
+
+          // 1. Ürün Adı
+          const nameEl = document.createElement('div');
+          nameEl.style.position = 'absolute';
+          nameEl.style.left = layout.name.x + 'mm';
+          nameEl.style.top = layout.name.y + 'mm';
+          nameEl.style.transform = 'translateX(-50%)';
+          nameEl.style.width = (layout.name.wPct || 92) + '%';
+          nameEl.style.fontWeight = '900';
+          nameEl.style.fontSize = finalNamePt.toFixed(1) + 'pt';
+          nameEl.style.lineHeight = '1.12';
+          nameEl.style.color = '#000000';
+          nameEl.style.wordBreak = 'break-word';
+          nameEl.style.textAlign = s.align;
+          nameEl.style.zIndex = '5';
+          nameEl.textContent = displayName;
+          if (isPreview) attachBcDrag(nameEl, 'name', label);
+          label.appendChild(nameEl);
+
+          // 2. Stok Kodu
+          if (s.showCode && displayCode) {
+            const codeEl = document.createElement('div');
+            codeEl.style.position = 'absolute';
+            codeEl.style.left = layout.code.x + 'mm';
+            codeEl.style.top = layout.code.y + 'mm';
+            codeEl.style.transform = 'translateX(-50%)';
+            codeEl.style.width = (layout.code.wPct || 92) + '%';
+            codeEl.style.fontWeight = '800';
+            codeEl.style.fontSize = (s.codeSize || layout.code.fontSize || 9.2).toFixed(1) + 'pt';
+            codeEl.style.lineHeight = '1.15';
+            codeEl.style.color = '#000000';
+            codeEl.style.textAlign = s.align;
+            codeEl.style.zIndex = '5';
+            codeEl.textContent = (s.codePrefix || '') + displayCode;
+            if (isPreview) attachBcDrag(codeEl, 'code', label);
+            label.appendChild(codeEl);
+          }
+
+          // 3. Barkod veya QR Kod
+          if (s.format === 'QR' && displayBarcode) {
+            const qrSizeMm = Math.min(state.labelH * 0.75, Math.max(8, s.bcHeight + 3));
+            const qrWrap = document.createElement('div');
+            qrWrap.style.position = 'absolute';
+            qrWrap.style.left = layout.barcode.x + 'mm';
+            qrWrap.style.top = layout.barcode.y + 'mm';
+            qrWrap.style.transform = 'translateX(-50%)';
+            qrWrap.style.width = qrSizeMm + 'mm';
+            qrWrap.style.height = qrSizeMm + 'mm';
+            qrWrap.style.zIndex = '4';
+            renderQrCodeBox(qrWrap, displayBarcode, Math.round(qrSizeMm * 4));
+            if (isPreview) attachBcDrag(qrWrap, 'barcode', label);
+            label.appendChild(qrWrap);
+          } else if (s.format !== 'NONE' && displayBarcode) {
+            const bcWrap = document.createElement('div');
+            bcWrap.style.position = 'absolute';
+            bcWrap.style.left = layout.barcode.x + 'mm';
+            bcWrap.style.top = layout.barcode.y + 'mm';
+            bcWrap.style.transform = 'translateX(-50%)';
+            bcWrap.style.width = (s.bcWidth || layout.barcode.wPct || 88) + '%';
+            bcWrap.style.zIndex = '4';
+
+            const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
+            renderBarcodeSvg(svgEl, displayBarcode, s.format, s.bcHeight || 13.5);
+            bcWrap.appendChild(svgEl);
+            if (isPreview) attachBcDrag(bcWrap, 'barcode', label);
+            label.appendChild(bcWrap);
+          }
+
+          // 4. Barkod Rakamı
+          if (s.showValue && s.format !== 'NONE' && displayBarcode) {
+            const valEl = document.createElement('div');
+            valEl.style.position = 'absolute';
+            valEl.style.left = layout.value.x + 'mm';
+            valEl.style.top = layout.value.y + 'mm';
+            valEl.style.transform = 'translateX(-50%)';
+            valEl.style.width = (layout.value.wPct || 92) + '%';
+            valEl.style.fontWeight = '800';
+            valEl.style.fontSize = (s.valSize || layout.value.fontSize || 9.2).toFixed(1) + 'pt';
+            valEl.style.lineHeight = '1.15';
+            valEl.style.letterSpacing = '0.04em';
+            valEl.style.textAlign = s.align;
+            valEl.style.zIndex = '5';
+            valEl.textContent = displayBarcode;
+            if (isPreview) attachBcDrag(valEl, 'value', label);
+            label.appendChild(valEl);
+          }
+
+          // 5. Opsiyonel Ek Not
+          if (s.extraNote) {
+            const noteEl = document.createElement('div');
+            noteEl.style.position = 'absolute';
+            noteEl.style.left = layout.note.x + 'mm';
+            noteEl.style.top = layout.note.y + 'mm';
+            noteEl.style.transform = 'translateX(-50%)';
+            noteEl.style.width = (layout.note.wPct || 92) + '%';
+            noteEl.style.fontWeight = '800';
+            noteEl.style.fontSize = (layout.note.fontSize || 7.5).toFixed(1) + 'pt';
+            noteEl.style.lineHeight = '1.15';
+            noteEl.style.textAlign = s.align;
+            noteEl.style.zIndex = '5';
+            noteEl.textContent = s.uppercase ? turkishUpper(s.extraNote) : s.extraNote;
+            if (isPreview) attachBcDrag(noteEl, 'note', label);
+            label.appendChild(noteEl);
+          }
+
+          return label;
+        }
+
+        // ========== OTOMATİK DÜZEN MODU (KLASİK FLEX) ==========
         label.style.padding = '2.2mm 3mm';
         label.style.justifyContent = 'space-between';
 
@@ -1317,7 +1708,7 @@ EDİNİZ</textarea>
         inner.style.display = 'flex';
         inner.style.flexDirection = 'column';
         inner.style.justifyContent = 'space-between';
-        inner.style.alignItems = s.align === 'left' ? 'flex-start' : 'center';
+        inner.style.alignItems = s.align === 'left' ? 'flex-start' : (s.align === 'right' ? 'flex-end' : 'center');
         inner.style.textAlign = s.align;
 
         if (s.border === 'thin') {
@@ -1330,38 +1721,18 @@ EDİNİZ</textarea>
           inner.style.padding = '1.5mm 2mm';
         }
 
-        const rawName = String(item.name || '').trim() || 'ÜRÜN ADI';
-        const displayName = s.uppercase ? turkishUpper(rawName) : rawName;
-        const displayCode = String(item.code || '').trim();
-        const displayBarcode = String(item.barcode || '').trim();
-
-        // Ürün adı uzunluğuna göre dinamik punto
-        const len = displayName.length;
-        let basePt = 13.5;
-        if (s.format === 'NONE') {
-          basePt = len <= 12 ? 22 : len <= 22 ? 18 : len <= 34 ? 15 : 12.5;
-        } else {
-          basePt = len <= 14 ? 13.5 : len <= 24 ? 11.8 : len <= 34 ? 10.2 : 9.0;
-        }
-        // Etiket yüksekliğine göre orantıla (44mm baz)
-        const hRatio = Math.min(1.5, Math.max(0.7, state.labelH / 44));
-        const finalPt = (basePt * s.fontScale * hRatio).toFixed(1);
-
-        // Üst Blok (İsim + Stok Kodu)
         const topWrap = document.createElement('div');
         topWrap.style.width = '100%';
         topWrap.style.display = 'flex';
         topWrap.style.flexDirection = 'column';
-        topWrap.style.alignItems = s.align === 'left' ? 'flex-start' : 'center';
+        topWrap.style.alignItems = s.align === 'left' ? 'flex-start' : (s.align === 'right' ? 'flex-end' : 'center');
         topWrap.style.justifyContent = 'center';
-        if (s.format === 'NONE') {
-          topWrap.style.flex = '1';
-        }
+        if (s.format === 'NONE') topWrap.style.flex = '1';
 
         const nameDiv = document.createElement('div');
         nameDiv.style.width = '100%';
         nameDiv.style.fontWeight = '900';
-        nameDiv.style.fontSize = finalPt + 'pt';
+        nameDiv.style.fontSize = finalNamePt.toFixed(1) + 'pt';
         nameDiv.style.lineHeight = '1.14';
         nameDiv.style.color = '#000000';
         nameDiv.style.wordBreak = 'break-word';
@@ -1373,7 +1744,7 @@ EDİNİZ</textarea>
           const codeDiv = document.createElement('div');
           codeDiv.style.width = '100%';
           codeDiv.style.fontWeight = '800';
-          codeDiv.style.fontSize = (9.2 * hRatio).toFixed(1) + 'pt';
+          codeDiv.style.fontSize = (s.codeSize * hRatio).toFixed(1) + 'pt';
           codeDiv.style.lineHeight = '1.2';
           codeDiv.style.marginTop = '0.8mm';
           codeDiv.style.color = '#000000';
@@ -1384,7 +1755,6 @@ EDİNİZ</textarea>
 
         inner.appendChild(topWrap);
 
-        // Orta / Alt Barkod veya QR Alanı
         if (s.format === 'QR' && displayBarcode) {
           const qrWrap = document.createElement('div');
           qrWrap.style.display = 'flex';
@@ -1405,7 +1775,7 @@ EDİNİZ</textarea>
           if (s.showValue) {
             const valDiv = document.createElement('div');
             valDiv.style.fontWeight = '800';
-            valDiv.style.fontSize = (8.5 * hRatio).toFixed(1) + 'pt';
+            valDiv.style.fontSize = (s.valSize * hRatio).toFixed(1) + 'pt';
             valDiv.style.fontFamily = "'JetBrains Mono', monospace";
             valDiv.style.wordBreak = 'break-all';
             valDiv.textContent = displayBarcode;
@@ -1421,9 +1791,9 @@ EDİNİZ</textarea>
           bcWrap.style.marginTop = '0.6mm';
 
           const svgBox = document.createElement('div');
-          svgBox.style.width = '92%';
+          svgBox.style.width = (s.bcWidth || 88) + '%';
           const svgEl = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
-          const effectiveBcH = Math.min(s.bcHeight, state.labelH * 0.42);
+          const effectiveBcH = Math.min(s.bcHeight, state.labelH * 0.48);
           renderBarcodeSvg(svgEl, displayBarcode, s.format, effectiveBcH);
           svgBox.appendChild(svgEl);
           bcWrap.appendChild(svgBox);
@@ -1431,7 +1801,7 @@ EDİNİZ</textarea>
           if (s.showValue) {
             const numDiv = document.createElement('div');
             numDiv.style.fontWeight = '800';
-            numDiv.style.fontSize = (9.2 * hRatio).toFixed(1) + 'pt';
+            numDiv.style.fontSize = (s.valSize * hRatio).toFixed(1) + 'pt';
             numDiv.style.lineHeight = '1.15';
             numDiv.style.marginTop = '0.7mm';
             numDiv.style.letterSpacing = '0.04em';
@@ -1441,12 +1811,11 @@ EDİNİZ</textarea>
           inner.appendChild(bcWrap);
         }
 
-        // Opsiyonel Ek Not
         if (s.extraNote) {
           const noteDiv = document.createElement('div');
           noteDiv.style.width = '100%';
           noteDiv.style.fontWeight = '800';
-          noteDiv.style.fontSize = (7.2 * hRatio).toFixed(1) + 'pt';
+          noteDiv.style.fontSize = (layout.note.fontSize * hRatio).toFixed(1) + 'pt';
           noteDiv.style.lineHeight = '1.15';
           noteDiv.style.marginTop = '0.5mm';
           noteDiv.style.textAlign = 'center';
@@ -1456,6 +1825,84 @@ EDİNİZ</textarea>
 
         label.appendChild(inner);
         return label;
+      }
+
+      // Seçili Öğe Kontrol Çubuğunu Güncelle
+      function updateBcInspectorUI() {
+        const bar = document.getElementById('bc-inspector-bar');
+        const freeMode = document.getElementById('bc-free-mode').checked;
+        if (state.activeTab !== 'excel' || !freeMode) {
+          bar.classList.add('hidden');
+          return;
+        }
+        bar.classList.remove('hidden');
+
+        const key = state.selectedBcEl || 'name';
+        document.querySelectorAll('.bc-pill').forEach(p => {
+          const active = p.dataset.el === key;
+          p.className = active
+            ? 'bc-pill px-2.5 py-1 rounded-lg bg-slate-900 text-white cursor-pointer'
+            : 'bc-pill px-2.5 py-1 rounded-lg bg-white border border-slate-200 text-slate-700 hover:bg-slate-100 cursor-pointer';
+        });
+
+        const elData = state.bcLayout[key];
+        document.getElementById('el-pos-x').value = elData.x;
+        document.getElementById('el-pos-y').value = elData.y;
+
+        const readout = document.getElementById('el-size-readout');
+        const btnSmaller = document.getElementById('btn-el-smaller');
+        const btnBigger = document.getElementById('btn-el-bigger');
+
+        if (key === 'barcode') {
+          btnSmaller.textContent = '−';
+          btnBigger.textContent = '+';
+          readout.textContent = document.getElementById('bc-height').value + ' mm';
+        } else {
+          btnSmaller.textContent = 'A-';
+          btnBigger.textContent = 'A+';
+          if (key === 'name') {
+            const list = getFilteredSortedExcelItems();
+            const cur = list[state.previewIndex] || { name: 'SALÇA DOMATES' };
+            const s = getExcelSettings();
+            const disp = s.uppercase ? turkishUpper(cur.name) : cur.name;
+            readout.textContent = computeNameFontPt(disp, s).toFixed(1) + ' pt';
+          } else if (key === 'code') {
+            readout.textContent = document.getElementById('bc-code-size').value + ' pt';
+          } else if (key === 'value') {
+            readout.textContent = document.getElementById('bc-val-size').value + ' pt';
+          } else if (key === 'note') {
+            readout.textContent = (elData.fontSize || 7.5).toFixed(1) + ' pt';
+          }
+        }
+      }
+
+      function nudgeSelectedBcSize(delta) {
+        const key = state.selectedBcEl || 'name';
+        if (key === 'name') {
+          state.bcLayout.name.fontDelta = Number(((state.bcLayout.name.fontDelta || 0) + delta).toFixed(1));
+        } else if (key === 'code') {
+          const inp = document.getElementById('bc-code-size');
+          const nv = Math.max(6, Math.min(22, (parseFloat(inp.value) || 9.2) + delta * 0.5));
+          inp.value = nv;
+          state.bcLayout.code.fontSize = nv;
+          document.getElementById('bc-code-size-val').textContent = nv + ' pt';
+        } else if (key === 'value') {
+          const inp = document.getElementById('bc-val-size');
+          const nv = Math.max(6, Math.min(22, (parseFloat(inp.value) || 9.2) + delta * 0.5));
+          inp.value = nv;
+          state.bcLayout.value.fontSize = nv;
+          document.getElementById('bc-val-size-val').textContent = nv + ' pt';
+        } else if (key === 'note') {
+          state.bcLayout.note.fontSize = Math.max(5.5, Math.min(18, Number(((state.bcLayout.note.fontSize || 7.5) + delta * 0.5).toFixed(1))));
+        } else if (key === 'barcode') {
+          const inpH = document.getElementById('bc-height');
+          const nh = Math.max(6, Math.min(28, (parseFloat(inpH.value) || 13.5) + delta));
+          inpH.value = nh;
+          state.bcLayout.barcode.heightMm = nh;
+          document.getElementById('bc-height-val').textContent = nh + ' mm';
+        }
+        saveBcLayout();
+        renderActivePreview();
       }
 
       function getTextSettings() {
@@ -1519,7 +1966,6 @@ EDİNİZ</textarea>
         const rawLines = String(s.text || '').split('\n').map(l => l.trim()).filter(Boolean);
         const lines = rawLines.length > 0 ? rawLines.map(l => (s.uppercase ? turkishUpper(l) : l)) : ['ETİKET METNİ'];
 
-        // Otomatik Maksimum Sığdırma Hesabı
         let computedPt = s.fontSize;
         if (s.autofit) {
           const longest = Math.max(...lines.map(l => l.length), 4);
@@ -1533,7 +1979,6 @@ EDİNİZ</textarea>
           computedPt = Math.max(8, Math.min(34, Math.min(ptByWidth, ptByHeight)));
         }
 
-        // Vektör İkon (Eğer invertHeader kapalıysa veya ikonu üste koy)
         if (s.icon && s.icon !== 'none') {
           const iconWrap = document.createElement('div');
           const iconMm = Math.min(7.5, Math.max(4.5, state.labelH * 0.14));
@@ -1545,7 +1990,6 @@ EDİNİZ</textarea>
           frame.appendChild(iconWrap);
         }
 
-        // Satırlar
         lines.forEach((lineText, idx) => {
           const lineEl = document.createElement('div');
           lineEl.style.width = '100%';
@@ -1575,7 +2019,6 @@ EDİNİZ</textarea>
           frame.appendChild(lineEl);
         });
 
-        // Opsiyonel Alt Barkod veya QR Kod
         if (s.addCode && s.codeVal) {
           const codeHolder = document.createElement('div');
           codeHolder.style.marginTop = '1.5mm';
@@ -1641,7 +2084,6 @@ EDİNİZ</textarea>
 
         const hRatio = Math.min(1.4, Math.max(0.75, state.labelH / 44));
 
-        // Dış Çerçeve (Çizgi çakışmalarını önlemek için tam flex-column dağılımı)
         const box = document.createElement('div');
         box.style.width = '100%';
         box.style.height = '100%';
@@ -1653,7 +2095,6 @@ EDİNİZ</textarea>
         box.style.justifyContent = 'space-between';
         box.style.overflow = 'hidden';
 
-        // 1. Üst Ürün Adı Başlığı
         const header = document.createElement('div');
         header.style.width = '100%';
         header.style.boxSizing = 'border-box';
@@ -1668,7 +2109,6 @@ EDİNİZ</textarea>
         header.textContent = prodText;
         box.appendChild(header);
 
-        // 2. Orta Tarih Alanı (ÜRT & SKT Yan Yana)
         const mid = document.createElement('div');
         mid.style.flex = '1';
         mid.style.width = '100%';
@@ -1705,7 +2145,6 @@ EDİNİZ</textarea>
         mid.appendChild(rightCol);
         box.appendChild(mid);
 
-        // 3. Parti / Net Ağırlık Satırı
         if (s.lot || s.weight) {
           const metaRow = document.createElement('div');
           metaRow.style.width = '100%';
@@ -1730,7 +2169,6 @@ EDİNİZ</textarea>
           box.appendChild(metaRow);
         }
 
-        // 4. Alt Siyah Saklama Koşulu Şeridi
         if (s.storage) {
           const footer = document.createElement('div');
           footer.style.width = '100%';
@@ -1913,7 +2351,7 @@ EDİNİZ</textarea>
           const wb = XLSX.utils.book_new();
           const ws = XLSX.utils.aoa_to_sheet(wsData);
           XLSX.utils.book_append_sheet(wb, ws, 'BarkodListesi');
-          XLSX.writeFile(wb, 'tac_barkod_sablon.xlsx');
+          XLSX.writeFile(wb, 'erd_barkod_sablon.xlsx');
           showToast('Boş Excel şablonu indirildi.', 'success');
         } catch (err) {
           showToast('Excel şablonu oluşturulamadı.', 'error');
@@ -2160,8 +2598,8 @@ EDİNİZ</textarea>
       // ==========================================================
       // 9. CANLI ÖNİZLEME & BASKI LİSTESİ OLUŞTURMA
       // ==========================================================
-      function buildLabelNodeForJob(job) {
-        if (job.type === 'excel') return createExcelLabelNode(job.item, job.settings);
+      function buildLabelNodeForJob(job, isPreview) {
+        if (job.type === 'excel') return createExcelLabelNode(job.item, job.settings, !!isPreview);
         if (job.type === 'text') return createTextLabelNode(job.settings);
         if (job.type === 'skt') return createSktLabelNode(job.settings);
         return document.createElement('div');
@@ -2229,11 +2667,11 @@ EDİNİZ</textarea>
               name: 'SALÇA DOMATES',
               code: '02.01.01.0002',
               barcode: '2010100020004'
-            }));
+            }, null, true));
           } else {
             if (state.previewIndex >= list.length) state.previewIndex = 0;
             idxLabel.textContent = `${state.previewIndex + 1} / ${list.length}`;
-            container.appendChild(createExcelLabelNode(list[state.previewIndex]));
+            container.appendChild(createExcelLabelNode(list[state.previewIndex], null, true));
           }
         } else if (state.activeTab === 'text') {
           navBar.classList.add('hidden');
@@ -2263,10 +2701,11 @@ EDİNİZ</textarea>
           } else {
             if (state.queuePreviewIndex >= state.queue.length) state.queuePreviewIndex = 0;
             idxLabel.textContent = `${state.queuePreviewIndex + 1} / ${state.queue.length}`;
-            container.appendChild(buildLabelNodeForJob(state.queue[state.queuePreviewIndex].job));
+            container.appendChild(buildLabelNodeForJob(state.queue[state.queuePreviewIndex].job, false));
           }
         }
 
+        updateBcInspectorUI();
         updateSummaryUI();
       }
 
@@ -2281,7 +2720,7 @@ EDİNİZ</textarea>
 
         const frag = document.createDocumentFragment();
         jobs.forEach(job => {
-          const node = buildLabelNodeForJob(job);
+          const node = buildLabelNodeForJob(job, false);
           node.classList.add('print-page');
           frag.appendChild(node);
         });
@@ -2344,10 +2783,9 @@ EDİNİZ</textarea>
             }
 
             sandbox.innerHTML = '';
-            const node = buildLabelNodeForJob(jobs[i]);
+            const node = buildLabelNodeForJob(jobs[i], false);
             sandbox.appendChild(node);
 
-            // Kısa bekleme (QR/SVG yerleşimi için)
             await new Promise(r => setTimeout(r, 15));
 
             const canvas = await html2canvas(node, {
@@ -2370,7 +2808,7 @@ EDİNİZ</textarea>
 
           sandbox.innerHTML = '';
           modal.classList.add('hidden');
-          const fileName = `tac_etiket_${state.labelW}x${state.labelH}mm_${jobs.length}adet.pdf`;
+          const fileName = `erd_etiket_${state.labelW}x${state.labelH}mm_${jobs.length}adet.pdf`;
           pdf.save(fileName);
           showToast(`${jobs.length} sayfalık PDF başarıyla indirildi!`, 'success');
         } catch (err) {
@@ -2382,24 +2820,44 @@ EDİNİZ</textarea>
       }
 
       async function downloadCurrentPng() {
-        const previewNode = document.querySelector('#live-preview-container .thermal-label');
-        if (!previewNode || !window.html2canvas) {
+        const sandbox = document.getElementById('pdf-render-sandbox');
+        if (!window.html2canvas) {
           showToast('Görsel oluşturulamadı.', 'error');
           return;
         }
         try {
-          const canvas = await html2canvas(previewNode, {
+          // Temiz (seçim çizgisi olmadan) render et
+          sandbox.innerHTML = '';
+          let node = null;
+          if (state.activeTab === 'excel') {
+            const list = getFilteredSortedExcelItems();
+            const cur = list[state.previewIndex] || { name: 'SALÇA DOMATES', code: '02.01.01.0002', barcode: '2010100020004' };
+            node = createExcelLabelNode(cur, null, false);
+          } else if (state.activeTab === 'text') {
+            node = createTextLabelNode();
+          } else if (state.activeTab === 'skt') {
+            node = createSktLabelNode();
+          } else if (state.activeTab === 'queue' && state.queue[state.queuePreviewIndex]) {
+            node = buildLabelNodeForJob(state.queue[state.queuePreviewIndex].job, false);
+          }
+          if (!node) return;
+          sandbox.appendChild(node);
+          await new Promise(r => setTimeout(r, 20));
+
+          const canvas = await html2canvas(node, {
             scale: 4,
             useCORS: true,
             backgroundColor: '#ffffff',
             logging: false
           });
+          sandbox.innerHTML = '';
           const link = document.createElement('a');
-          link.download = `tac_etiket_${state.labelW}x${state.labelH}mm.png`;
+          link.download = `erd_etiket_${state.labelW}x${state.labelH}mm.png`;
           link.href = canvas.toDataURL('image/png');
           link.click();
           showToast('Yüksek çözünürlüklü PNG indirildi.', 'success');
         } catch (err) {
+          sandbox.innerHTML = '';
           showToast('PNG indirilirken hata oluştu.', 'error');
         }
       }
@@ -2439,16 +2897,16 @@ EDİNİZ</textarea>
           if (sizePreset.value === 'custom') {
             customBox.classList.remove('hidden');
             customBox.classList.add('flex');
-            updateLabelDimensions(customW.value, customH.value);
+            updateLabelDimensions(customW.value, customH.value, true);
           } else {
             customBox.classList.add('hidden');
             customBox.classList.remove('flex');
             const [w, h] = sizePreset.value.split('x').map(Number);
-            updateLabelDimensions(w, h);
+            updateLabelDimensions(w, h, true);
           }
         });
         [customW, customH].forEach(inp => {
-          inp.addEventListener('input', () => updateLabelDimensions(customW.value, customH.value));
+          inp.addEventListener('input', () => updateLabelDimensions(customW.value, customH.value, true));
         });
 
         // Yazdır ve PDF Butonları
@@ -2506,8 +2964,8 @@ EDİNİZ</textarea>
           document.getElementById(id).addEventListener('change', rebuildItemsFromRaw);
         });
 
-        // Excel Barkod Ayarları
-        ['bc-format', 'bc-sort', 'bc-font-family', 'bc-align', 'bc-code-prefix', 'bc-border', 'bc-extra-note', 'bc-uppercase', 'bc-show-code', 'bc-show-value'].forEach(id => {
+        // Excel Barkod Ayarları & Serbest Gezme Kontrolleri
+        ['bc-free-mode', 'bc-format', 'bc-sort', 'bc-font-family', 'bc-align', 'bc-code-prefix', 'bc-border', 'bc-extra-note', 'bc-uppercase', 'bc-show-code', 'bc-show-value'].forEach(id => {
           document.getElementById(id).addEventListener('input', () => {
             if (id === 'bc-sort') renderExcelTable();
             renderActivePreview();
@@ -2519,12 +2977,98 @@ EDİNİZ</textarea>
         });
 
         document.getElementById('bc-height').addEventListener('input', (e) => {
-          document.getElementById('bc-height-val').textContent = e.target.value + ' mm';
+          const val = parseFloat(e.target.value) || 13.5;
+          document.getElementById('bc-height-val').textContent = val + ' mm';
+          state.bcLayout.barcode.heightMm = val;
+          saveBcLayout();
           renderActivePreview();
         });
+
+        document.getElementById('bc-width').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value) || 88;
+          document.getElementById('bc-width-val').textContent = '%' + val;
+          state.bcLayout.barcode.wPct = val;
+          saveBcLayout();
+          renderActivePreview();
+        });
+
         document.getElementById('bc-font-scale').addEventListener('input', (e) => {
           document.getElementById('bc-font-scale-val').textContent = '%' + e.target.value;
           renderActivePreview();
+        });
+
+        document.getElementById('bc-code-size').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value) || 9.2;
+          document.getElementById('bc-code-size-val').textContent = val + ' pt';
+          state.bcLayout.code.fontSize = val;
+          saveBcLayout();
+          renderActivePreview();
+        });
+
+        document.getElementById('bc-val-size').addEventListener('input', (e) => {
+          const val = parseFloat(e.target.value) || 9.2;
+          document.getElementById('bc-val-size-val').textContent = val + ' pt';
+          state.bcLayout.value.fontSize = val;
+          saveBcLayout();
+          renderActivePreview();
+        });
+
+        // Serbest Gezme Sıfırla & Öğe Çubuğu
+        document.getElementById('btn-reset-bc-layout').addEventListener('click', () => {
+          state.bcLayout = getDefaultBcLayout(state.labelW, state.labelH);
+          document.getElementById('bc-height').value = state.bcLayout.barcode.heightMm;
+          document.getElementById('bc-height-val').textContent = state.bcLayout.barcode.heightMm + ' mm';
+          document.getElementById('bc-width').value = 88;
+          document.getElementById('bc-width-val').textContent = '%88';
+          document.getElementById('bc-font-scale').value = 100;
+          document.getElementById('bc-font-scale-val').textContent = '%100';
+          document.getElementById('bc-code-size').value = 9.2;
+          document.getElementById('bc-code-size-val').textContent = '9.2 pt';
+          document.getElementById('bc-val-size').value = 9.2;
+          document.getElementById('bc-val-size-val').textContent = '9.2 pt';
+          saveBcLayout();
+          renderActivePreview();
+          showToast('Barkod düzeni varsayılana sıfırlandı.', 'info');
+        });
+
+        document.querySelectorAll('.bc-pill').forEach(pill => {
+          pill.addEventListener('click', () => {
+            state.selectedBcEl = pill.dataset.el;
+            renderActivePreview();
+          });
+        });
+
+        document.getElementById('btn-el-smaller').addEventListener('click', () => nudgeSelectedBcSize(-1));
+        document.getElementById('btn-el-bigger').addEventListener('click', () => nudgeSelectedBcSize(1));
+
+        document.getElementById('el-pos-x').addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          if (isNaN(v)) return;
+          state.bcLayout[state.selectedBcEl].x = v;
+          saveBcLayout();
+          renderActivePreview();
+        });
+
+        document.getElementById('el-pos-y').addEventListener('input', (e) => {
+          const v = parseFloat(e.target.value);
+          if (isNaN(v)) return;
+          state.bcLayout[state.selectedBcEl].y = v;
+          saveBcLayout();
+          renderActivePreview();
+        });
+
+        document.getElementById('btn-el-center-x').addEventListener('click', () => {
+          state.bcLayout[state.selectedBcEl].x = Number((state.labelW / 2).toFixed(1));
+          saveBcLayout();
+          renderActivePreview();
+        });
+
+        document.getElementById('btn-bc-center-all').addEventListener('click', () => {
+          const cx = Number((state.labelW / 2).toFixed(1));
+          Object.keys(state.bcLayout).forEach(k => { state.bcLayout[k].x = cx; });
+          saveBcLayout();
+          renderActivePreview();
+          showToast('Tüm öğeler yatayda ortalandı.', 'info');
         });
 
         document.getElementById('excel-search').addEventListener('input', (e) => {
@@ -2595,7 +3139,7 @@ EDİNİZ</textarea>
               badge: 'BARKOD',
               title: item.name || item.barcode || 'Barkod Etiketi',
               qty: Math.max(1, Number(item.qty) || 1),
-              job: { type: 'excel', item: { ...item }, settings: { ...settings } }
+              job: { type: 'excel', item: { ...item }, settings: JSON.parse(JSON.stringify(settings)) }
             });
           });
           renderQueueList();
@@ -2767,7 +3311,8 @@ EDİNİZ</textarea>
         // Önizleme Zoom ve Gezinme
         document.querySelectorAll('.zoom-btn').forEach(btn => {
           btn.addEventListener('click', () => {
-            const z = btn.dataset.zoom;
+            const z = parseFloat(btn.dataset.zoom) || 1;
+            state.zoom = z;
             document.getElementById('preview-zoom-wrapper').style.transform = `scale(${z})`;
             document.querySelectorAll('.zoom-btn').forEach(b => {
               b.className = 'zoom-btn px-2 py-1 rounded text-slate-600 hover:text-slate-900 cursor-pointer';
@@ -2814,6 +3359,23 @@ EDİNİZ</textarea>
       // ==========================================================
       function init() {
         loadSavedTemplates();
+        loadBcLayout();
+
+        // Kayıtlı barkod boyutlarını slider'lara yansıt
+        if (state.bcLayout.barcode) {
+          document.getElementById('bc-height').value = state.bcLayout.barcode.heightMm || 13.5;
+          document.getElementById('bc-height-val').textContent = (state.bcLayout.barcode.heightMm || 13.5) + ' mm';
+          document.getElementById('bc-width').value = state.bcLayout.barcode.wPct || 88;
+          document.getElementById('bc-width-val').textContent = '%' + (state.bcLayout.barcode.wPct || 88);
+        }
+        if (state.bcLayout.code && state.bcLayout.code.fontSize) {
+          document.getElementById('bc-code-size').value = state.bcLayout.code.fontSize;
+          document.getElementById('bc-code-size-val').textContent = state.bcLayout.code.fontSize + ' pt';
+        }
+        if (state.bcLayout.value && state.bcLayout.value.fontSize) {
+          document.getElementById('bc-val-size').value = state.bcLayout.value.fontSize;
+          document.getElementById('bc-val-size-val').textContent = state.bcLayout.value.fontSize + ' pt';
+        }
 
         // SKT varsayılan tarihleri (Bugün ve +7 Gün)
         const today = new Date();
@@ -2825,7 +3387,7 @@ EDİNİZ</textarea>
 
         bindEvents();
         renderPresetTemplates();
-        updateLabelDimensions(70, 44);
+        updateLabelDimensions(70, 44, false);
         renderQueueList();
         renderActivePreview();
       }
