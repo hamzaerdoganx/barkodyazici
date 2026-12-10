@@ -29,8 +29,19 @@
   <!-- Html5-QRCode (Kamera & Fotoğraftan Barkod / QR Okuma) -->
   <script src="https://unpkg.com/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
 
-  <!-- PeerJS (Sunucusuz WebRTC Telefon <-> PC Uzaktan Yazdırma Köprüsü) -->
-  <script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<style>
+/* ===== v4: PIN Ekranı + WebSocket PC Yazıcı Köprüsü ===== */
+#pin-overlay { position: fixed; inset: 0; z-index: 100; background: radial-gradient(circle at 30% 20%, #1e293b, #020617); display: flex; align-items: center; justify-content: center; padding: 16px; }
+#pin-overlay.hidden { display: none; }
+.pin-dot { width: 16px; height: 16px; border-radius: 9999px; border: 2px solid #94a3b8; transition: all .15s; }
+.pin-dot.filled { background: #34d399; border-color: #34d399; transform: scale(1.1); }
+.pin-key { height: 58px; border-radius: 16px; background: rgba(255,255,255,.08); color: #fff; font-size: 22px; font-weight: 800; transition: background .1s, transform .1s; cursor: pointer; }
+.pin-key:hover { background: rgba(255,255,255,.16); }
+.pin-key:active { transform: scale(.95); background: rgba(255,255,255,.24); }
+@keyframes pinShake { 0%,100%{transform:translateX(0)} 20%,60%{transform:translateX(-10px)} 40%,80%{transform:translateX(10px)} }
+.pin-shake { animation: pinShake .4s ease; }
+.remote-print-img { display: block; }
+</style>
 
   <script>
     tailwind.config = {
@@ -203,6 +214,25 @@
   </style>
 </head>
 <body class="bg-slate-50 text-slate-900 min-h-screen flex flex-col">
+<!-- ========================================================= -->
+<!-- v3.0: PIN GİRİŞ EKRANI -->
+<!-- ========================================================= -->
+<div id="pin-overlay" class="hidden">
+<div id="pin-box" class="w-full max-w-xs text-center">
+<div class="w-14 h-14 mx-auto rounded-2xl bg-white/10 text-white flex items-center justify-center mb-4">
+<svg class="w-8 h-8" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 5v14M7 5v14M10 5v14M14 5v14M17 5v14M21 5v14" stroke-linecap="round"/></svg>
+</div>
+<h2 class="text-white text-lg font-extrabold">ERD Etiket Stüdyosu</h2>
+<p id="pin-msg" class="text-slate-400 text-xs font-semibold mt-1 mb-5">Giriş PIN kodunu girin</p>
+<div id="pin-dots" class="flex justify-center gap-4 mb-6"></div>
+<div class="grid grid-cols-3 gap-3">
+<button class="pin-key" data-k="1">1</button><button class="pin-key" data-k="2">2</button><button class="pin-key" data-k="3">3</button>
+<button class="pin-key" data-k="4">4</button><button class="pin-key" data-k="5">5</button><button class="pin-key" data-k="6">6</button>
+<button class="pin-key" data-k="7">7</button><button class="pin-key" data-k="8">8</button><button class="pin-key" data-k="9">9</button>
+<button class="pin-key" data-k="C" style="font-size:14px">Sil</button><button class="pin-key" data-k="0">0</button><button class="pin-key" data-k="OK" style="font-size:14px;background:#10b981">Giriş</button>
+</div>
+</div>
+</div>
 
   <!-- ========================================================= -->
   <!-- ÜST GEZİNME ÇUBUĞU (HEADER)                               -->
@@ -254,6 +284,18 @@
             <span class="text-slate-500 font-semibold">mm</span>
           </div>
         </div>
+
+          <!-- Uzaktan Bağlantı Hızlı Durum Hapı -->
+          <button id="remote-header-pill" type="button" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5">
+            <span id="remote-pill-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
+            <span id="remote-pill-text">Uzaktan: Kapalı</span>
+          </button>
+
+        <!-- v4: PC'den Yazdır (WebSocket köprüsü) + Kilitle -->
+        <button id="btn-pc-print-main" class="inline-flex items-center gap-1.5 bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer" title="Etiketleri uzaktaki PC yazıcıdan çıkar (onaysız)">
+          <span>📡</span><span>PC'den Yazdır</span>
+        </button>
+        <button id="btn-lock" class="inline-flex items-center gap-1 bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-xs px-2.5 py-2.5 rounded-xl border border-slate-200 transition cursor-pointer" title="Oturumu kilitle (PIN tekrar sorulur)">🔒</button>
 
         <!-- PDF İndir Butonu -->
         <button id="btn-pdf-main" class="inline-flex items-center gap-1.5 bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-bold text-xs sm:text-sm px-3.5 py-2.5 rounded-xl shadow-sm transition cursor-pointer" title="Tüm seçili etiketleri yüksek kaliteli PDF olarak indir">
@@ -324,12 +366,6 @@
         </div>
 
         <div class="flex items-center gap-1.5">
-          <!-- Uzaktan Bağlantı Hızlı Durum Hapı -->
-          <button id="remote-header-pill" type="button" class="text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5">
-            <span id="remote-pill-dot" class="w-2 h-2 rounded-full bg-slate-400"></span>
-            <span id="remote-pill-text">Uzaktan: Kapalı</span>
-          </button>
-
           <!-- Chrome Yazdırma Rehberi Butonu -->
           <button id="btn-chrome-help" class="text-xs font-bold text-slate-500 hover:text-slate-900 flex items-center gap-1 px-2.5 py-1.5 rounded-lg hover:bg-slate-100 transition cursor-pointer">
             <svg class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
@@ -1049,17 +1085,14 @@ EDİNİZ</textarea>
           <!-- Nasıl Çalışır Özet Kartı -->
           <div class="bg-gradient-to-r from-slate-900 to-slate-800 text-white rounded-2xl p-5 shadow-sm space-y-2.5">
             <div class="flex items-center gap-2">
-              <span class="px-2 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-black uppercase">Canlı P2P Köprü</span>
-              <h2 class="text-sm font-extrabold">Telefondan PC Yazıcısına Canlı Bağlantı Nasıl Çalışır?</h2>
+              <span class="px-2 py-0.5 rounded-md bg-emerald-500 text-white text-[10px] font-black uppercase">Canlı Köprü</span>
+              <h2 class="text-sm font-extrabold">Telefondan PC Yazıcısına PIN ile Canlı Baskı</h2>
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">
-              <strong>1. Siteyi Yayınlayın:</strong> Bu tek HTML dosyasını ücretsiz <strong>Netlify Drop</strong> (app.netlify.com/drop) veya <strong>GitHub Pages</strong>'e yükleyip bir <code class="bg-slate-700 px-1 py-0.5 rounded text-emerald-300">https://...</code> adresi alın (aynı Wi-Fi gerekmez, mobil veriyle bile çalışır).<br/>
-              <strong>2. PC'de Açın:</strong> Yazıcıya bağlı bilgisayarda bu linki açıp aşağıdan <strong>İstasyonu Başlat</strong>'a basın.<br/>
-              <strong>3. Telefondan Bağlanın:</strong> Telefonda aynı linki açıp PC'deki 6 haneli kodu girin veya QR kodu okutun. Bağlandıktan sonra telefondan <strong>Yazdır / PC'ye Gönder</strong> dediğiniz anda etiket doğrudan PC'deki termal yazıcıya gider!
+              <strong>1. PC'de:</strong> Yazıcıya bağlı bilgisayarda sayfayı açıp PIN <code class="bg-slate-700 px-1 py-0.5 rounded">2026</code> girin ve <strong>Bu PC'yi Kalıcı Yazıcı Yap</strong>'a basın (ya da <strong>.bat</strong> ile açın). PC kendiliğinden yeniden bağlanır.<br/>
+              <strong>2. Telefonda:</strong> Aynı siteyi açıp PIN'i girin. Üstte yeşil <strong>PC Yazıcı: Bağlı</strong> yazar.<br/>
+              <strong>3. Yazdır:</strong> <strong>📡 PC'den Yazdır</strong> dediğiniz anda etiket onaysız PC'deki yazıcıdan çıkar; telefonda <strong>✓ Basıldı</strong> bildirimi görürsünüz. PC kapalıysa iş sıraya alınır, PC açılınca basılır.
             </p>
-            <div id="remote-hosting-tip" class="hidden bg-amber-500/20 border border-amber-400/40 rounded-xl p-2.5 text-[11px] text-amber-100 font-semibold">
-              ⚠️ Şu an yerel dosya / önizleme ortamındasınız. Telefonunuzdan bu sayfaya ulaşabilmek ve kamera izni alabilmek için dosyayı bilgisayarınıza indirip <strong>app.netlify.com/drop</strong> adresine sürükleyerek 10 saniyede kalıcı HTTPS linki oluşturabilirsiniz.
-            </div>
           </div>
 
           <div class="grid grid-cols-1 md:grid-cols-2 gap-5">
@@ -1069,69 +1102,28 @@ EDİNİZ</textarea>
               <div class="flex items-center justify-between gap-2">
                 <div>
                   <h3 class="text-sm font-extrabold text-slate-900">💻 1. PC Yazıcı İstasyonu</h3>
-                  <p class="text-[11px] text-slate-500 font-medium">Yazıcıya bağlı bilgisayarda açın</p>
+                  <p class="text-[11px] text-slate-500 font-medium">Yazıcıya bağlı bilgisayarda bir kere açın</p>
                 </div>
                 <span id="remote-host-status-badge" class="text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600">Kapalı</span>
               </div>
 
               <div class="flex flex-wrap gap-2">
-                <button type="button" id="btn-remote-start-host" class="flex-1 text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
-                  ▶ İstasyonu Başlat
-                </button>
-                <button type="button" id="btn-remote-stop-host" class="hidden flex-1 text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
-                  ⏹ İstasyonu Kapat
-                </button>
-                <button type="button" id="btn-remote-new-pin" class="hidden text-xs font-bold bg-slate-100 hover:bg-slate-200 text-slate-700 px-3 py-2.5 rounded-xl transition cursor-pointer" title="Yeni 6 haneli kod üret">
-                  ↻ Yeni Kod
+                <button type="button" id="btn-remote-make-host" class="flex-1 text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
+                  ⚡ Bu PC'yi Kalıcı Yazıcı Yap
                 </button>
               </div>
 
-              <!-- Aktif PC İstasyonu QR & PIN Alanı -->
-              <div id="remote-host-active-box" class="hidden space-y-3 pt-2 border-t border-slate-100">
-                <div class="bg-slate-50 border border-slate-200 rounded-xl p-3 flex items-center justify-between gap-2">
-                  <div>
-                    <p class="text-[10px] font-extrabold text-slate-500 uppercase">Bağlantı Kodu (PIN)</p>
-                    <p id="remote-host-pin-display" class="text-2xl font-mono font-black tracking-widest text-slate-900">------</p>
-                  </div>
-                  <div class="flex flex-col gap-1">
-                    <button type="button" id="btn-copy-remote-pin" class="text-xs font-bold bg-white hover:bg-slate-100 border border-slate-300 text-slate-800 px-3 py-1 rounded-lg cursor-pointer">
-                      Kodu Kopyala
-                    </button>
-                    <button type="button" id="btn-copy-remote-link" class="text-[11px] font-bold bg-blue-50 hover:bg-blue-100 border border-blue-200 text-blue-700 px-3 py-1 rounded-lg cursor-pointer">
-                      🔗 Linki Kopyala
-                    </button>
-                  </div>
+              <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed space-y-2.5">
+                <div>
+                  <strong>⚡ Sessiz (onaysız) baskı:</strong> Normal Chrome'da baskı onay penceresi açar. Pencere çıkmadan yazdırmak için aşağıdaki <strong>.bat</strong> dosyasını PC'de çift tıklayın: Chrome'u <code>--kiosk-printing</code> ile yazıcı modunda açar ve Windows açılışına ekler. Termal yazıcı Windows'ta <strong>varsayılan yazıcı</strong> olmalı, kağıt etiket ölçüsünde, kenar boşluğu yok.
                 </div>
-
-                <div class="flex items-center gap-3 bg-white border border-slate-200 rounded-xl p-3">
-                  <div id="remote-host-qr" class="w-24 h-24 shrink-0 bg-white p-1 border border-slate-200 rounded-lg"></div>
-                  <div class="text-xs space-y-1">
-                    <p class="font-extrabold text-slate-900">Telefonla Okutun</p>
-                    <p class="text-[11px] text-slate-500 leading-snug">
-                      Telefon kamerası veya uygulamadaki <strong>Kamera Okut</strong> ile bu QR kodu okutarak anında bağlanın.
-                    </p>
-                    <p id="remote-host-clients-count" class="text-[11px] font-extrabold text-emerald-700 pt-1">
-                      Bağlı Telefon: 0
-                    </p>
-                  </div>
-                </div>
-
-                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-                  <input type="checkbox" id="remote-auto-print" checked class="rounded border-slate-300 text-slate-900" />
-                  ⚡ Gelen etiketleri otomatik yazdır (window.print)
-                </label>
-
-                <div class="bg-amber-50 border border-amber-200 rounded-xl p-3 text-[11px] text-amber-900 leading-relaxed space-y-2.5">
-                  <div>
-                    <strong>⚡ Canlı / Sıfır Tıklama (Sessiz Baskı) Modu:</strong> Normal Chrome'da baskı geldiğinde onay penceresi çıkar. Telefondan bastığınız anda PC'ye hiç dokunmadan kağıt çıkması için aşağıdaki başlatıcıyı indirip PC'de çift tıklayın (Chrome'u özel <code class="bg-amber-100 px-1 py-0.5 rounded font-mono font-bold">--kiosk-printing</code> profiliyle açar ve istasyonu otomatik başlatır):
-                  </div>
-                  <button type="button" id="btn-download-kiosk-bat" class="w-full text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white py-2 px-3 rounded-lg transition cursor-pointer">
-                    ⬇ PC Canlı Yazıcı Başlatıcı (.bat) İndir
-                  </button>
-                </div>
+                <button type="button" id="btn-download-kiosk-bat" class="w-full text-xs font-extrabold bg-amber-600 hover:bg-amber-700 text-white py-2 px-3 rounded-lg transition cursor-pointer">
+                  ⬇ PC Canlı Yazıcı Başlatıcı (.bat) İndir
+                </button>
               </div>
 
-              <!-- PC Gelen Baskı Kayıtları -->
+              <p id="remote-host-clients-count" class="text-[11px] font-extrabold text-emerald-700">Bağlı Telefon: 0</p>
+
               <div class="pt-2 border-t border-slate-100">
                 <p class="text-[11px] font-extrabold text-slate-500 uppercase mb-2">Gelen Baskı Geçmişi</p>
                 <div id="remote-host-log" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-slate-400">
@@ -1144,47 +1136,34 @@ EDİNİZ</textarea>
             <div class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 space-y-4">
               <div class="flex items-center justify-between gap-2">
                 <div>
-                  <h3 class="text-sm font-extrabold text-slate-900">📱 2. Telefondan PC'ye Bağlan</h3>
-                  <p class="text-[11px] text-slate-500 font-medium">Telefon veya başka bir cihazda kullanın</p>
+                  <h3 class="text-sm font-extrabold text-slate-900">📱 2. Telefon / Gönderici</h3>
+                  <p class="text-[11px] text-slate-500 font-medium">PIN girilince PC'ye otomatik bağlanır</p>
                 </div>
                 <span id="remote-client-status-badge" class="text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600">Bağlı Değil</span>
               </div>
 
-              <div class="space-y-2.5">
-                <div>
-                  <label class="block text-xs font-bold text-slate-700 mb-1">PC Bağlantı Kodu (6 Haneli)</label>
-                  <input type="text" id="remote-join-code" maxlength="8" inputmode="numeric" placeholder="Örn: 482915" class="w-full text-lg font-mono font-black tracking-widest text-center bg-slate-50 border border-slate-300 rounded-xl px-3 py-2.5 focus:outline-none focus:ring-2 focus:ring-slate-900" />
-                </div>
-
-                <div class="flex flex-wrap gap-2">
-                  <button type="button" id="btn-remote-connect" class="flex-1 text-xs font-extrabold bg-emerald-600 hover:bg-emerald-700 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
-                    🔗 PC'ye Bağlan
-                  </button>
-                  <button type="button" id="btn-remote-scan-qr" class="text-xs font-bold bg-blue-50 hover:bg-blue-100 text-blue-700 border border-blue-200 px-3 py-2.5 rounded-xl transition cursor-pointer">
-                    📷 QR Okut
-                  </button>
-                  <button type="button" id="btn-remote-disconnect" class="hidden flex-1 text-xs font-extrabold bg-rose-600 hover:bg-rose-700 text-white px-4 py-2.5 rounded-xl transition cursor-pointer">
-                    ✕ Bağlantıyı Kes
-                  </button>
+              <div id="remote-status-card" class="rounded-xl border p-3 flex items-start gap-3 bg-slate-50 border-slate-200">
+                <div id="remote-status-icon" class="text-2xl leading-none">⏳</div>
+                <div class="min-w-0">
+                  <p id="remote-status-title" class="text-sm font-extrabold text-slate-900">Bağlanıyor…</p>
+                  <p id="remote-status-sub" class="text-xs text-slate-600 mt-0.5">Sunucuya bağlanılıyor.</p>
                 </div>
               </div>
 
-              <div id="remote-client-connected-box" class="hidden space-y-3 pt-2 border-t border-slate-100">
-                <div class="bg-emerald-50 border border-emerald-200 rounded-xl p-3 text-xs text-emerald-900 font-bold">
-                  ✓ PC Yazıcıya başarıyla bağlandınız! Artık <strong>Kamera Okut</strong>, <strong>Excel</strong>, <strong>Serbest Yazı</strong> veya <strong>SKT</strong> sekmesinden <strong>Yazdır</strong> dediğinizde doğrudan PC'ye iletilir.
-                </div>
-
-                <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
-                  <input type="checkbox" id="remote-redirect-print" checked class="rounded border-slate-300 text-emerald-600" />
-                  Yazdır butonları doğrudan PC Yazıcıya göndersin
-                </label>
-
-                <button type="button" id="btn-remote-test-send" class="w-full text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl transition cursor-pointer">
-                  🧪 PC Yazıcıya Test Etiketi Gönder
-                </button>
+              <div>
+                <label class="block text-xs font-bold text-slate-700 mb-1">Bu Cihazın Adı</label>
+                <input id="remote-device-name" type="text" maxlength="40" class="w-full text-sm font-semibold bg-slate-50 border border-slate-300 rounded-xl px-3 py-2 focus:outline-none focus:ring-2 focus:ring-slate-900" />
               </div>
 
-              <!-- Telefon Gönderilen İşler Geçmişi -->
+              <label class="inline-flex items-center gap-2 text-xs font-bold text-slate-800 cursor-pointer">
+                <input type="checkbox" id="remote-redirect-print" checked class="rounded border-slate-300 text-emerald-600" />
+                PC Yazıcı bağlıyken "Yazdır" butonları doğrudan PC Yazıcıya göndersin
+              </label>
+
+              <button type="button" id="btn-remote-test-send" class="w-full text-xs font-extrabold bg-slate-900 hover:bg-slate-800 text-white py-2.5 rounded-xl transition cursor-pointer">
+                🧪 PC Yazıcıya Test Etiketi Gönder
+              </button>
+
               <div class="pt-2 border-t border-slate-100">
                 <p class="text-[11px] font-extrabold text-slate-500 uppercase mb-2">Gönderilen Baskılar</p>
                 <div id="remote-client-log" class="space-y-1.5 max-h-40 overflow-y-auto text-xs text-slate-400">
@@ -1303,6 +1282,9 @@ EDİNİZ</textarea>
               <span>📄 PDF Olarak İndir</span>
             </button>
           </div>
+          <button id="btn-pc-print-secondary" class="w-full bg-emerald-500 hover:bg-emerald-400 text-white font-extrabold text-xs py-2.5 rounded-xl transition cursor-pointer flex items-center justify-center gap-1.5">
+            <span>📡 PC'den Yazdır (Uzaktaki Yazıcı)</span>
+          </button>
 
           <div class="text-[11px] text-slate-300 leading-relaxed border-t border-slate-800 pt-2.5">
             <strong>PC Chrome Kısayolu:</strong> İstediğiniz an <kbd class="bg-slate-800 px-1.5 py-0.5 rounded text-white font-mono text-[10px]">Ctrl + P</kbd> tuşuna basarak doğrudan etiketleri yazıcıya gönderebilirsiniz. Ölçek: <strong>%100</strong>, Kenar Boşluğu: <strong>Yok</strong>, Kağıt: <strong class="text-white" id="tip-size-span">70 × 44 mm</strong>.
@@ -3165,19 +3147,6 @@ EDİNİZ</textarea>
         const code = String(rawCode || '').trim();
         if (!code) return;
 
-        // 1. Uzaktan PC Eşleştirme QR Kodu Kontrolü
-        const pairPin = extractPairingPin(code);
-        if (pairPin && pairPin.length === 6) {
-          if (document.getElementById('cam-beep').checked) playScannerBeep(1800, 140);
-          state.camera.pairScanMode = false;
-          await stopCameraScanner();
-          document.getElementById('remote-join-code').value = pairPin;
-          switchTab('remote');
-          connectToRemoteHost(pairPin);
-          showToast(`PC Yazıcı QR kodu okutuldu (${pairPin}), bağlanılıyor...`, 'success');
-          return;
-        }
-
         if (document.getElementById('cam-beep').checked) playScannerBeep(1480, 110);
         if (navigator.vibrate) {
           try { navigator.vibrate(70); } catch (e) {}
@@ -3426,521 +3395,484 @@ EDİNİZ</textarea>
         }
       };
 
-      function updateRemoteUI() {
-        const tabDot = document.getElementById('remote-tab-dot');
-        const pill = document.getElementById('remote-header-pill');
-        const pillDot = document.getElementById('remote-pill-dot');
-        const pillText = document.getElementById('remote-pill-text');
-        const banner = document.getElementById('remote-active-banner');
-        const bannerText = document.getElementById('remote-banner-text');
-
-        const hostBadge = document.getElementById('remote-host-status-badge');
-        const hostActiveBox = document.getElementById('remote-host-active-box');
-        const btnStartHost = document.getElementById('btn-remote-start-host');
-        const btnStopHost = document.getElementById('btn-remote-stop-host');
-        const btnNewPin = document.getElementById('btn-remote-new-pin');
-        const hostClientsEl = document.getElementById('remote-host-clients-count');
-
-        const clientBadge = document.getElementById('remote-client-status-badge');
-        const clientConnBox = document.getElementById('remote-client-connected-box');
-        const btnConnect = document.getElementById('btn-remote-connect');
-        const btnDisconnect = document.getElementById('btn-remote-disconnect');
-
-        if (state.remote.mode === 'host' && state.remote.connected) {
-          const cnt = state.remote.hostConns.length;
-          tabDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-          pill.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-100 text-emerald-800 hover:bg-emerald-200 transition cursor-pointer flex items-center gap-1.5';
-          pillDot.className = 'w-2 h-2 rounded-full bg-emerald-600 animate-pulse';
-          pillText.textContent = `PC İstasyonu: ${state.remote.pin} (${cnt})`;
-
-          banner.classList.remove('hidden');
-          banner.className = 'bg-slate-900 text-white text-xs font-bold';
-          bannerText.textContent = `💻 PC Yazıcı İstasyonu Aktif • Kod: ${state.remote.pin} • Bağlı Telefon: ${cnt}`;
-
-          hostBadge.textContent = 'AKTİF';
-          hostBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-emerald-100 text-emerald-800';
-          hostActiveBox.classList.remove('hidden');
-          btnStartHost.classList.add('hidden');
-          btnStopHost.classList.remove('hidden');
-          btnNewPin.classList.remove('hidden');
-          hostClientsEl.textContent = `Bağlı Telefon: ${cnt}`;
-        } else if (state.remote.mode === 'client' && state.remote.connected) {
-          tabDot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
-          pill.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-emerald-600 text-white hover:bg-emerald-700 transition cursor-pointer flex items-center gap-1.5';
-          pillDot.className = 'w-2 h-2 rounded-full bg-white animate-pulse';
-          pillText.textContent = `PC'ye Bağlı (${state.remote.pin})`;
-
-          banner.classList.remove('hidden');
-          banner.className = 'bg-emerald-600 text-white text-xs font-bold';
-          bannerText.textContent = `📡 PC Yazıcıya Bağlı (Kod: ${state.remote.pin}) • Yazdır dediğinizde doğrudan PC'den çıkar`;
-
-          clientBadge.textContent = 'BAĞLI';
-          clientBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-emerald-100 text-emerald-800';
-          clientConnBox.classList.remove('hidden');
-          btnConnect.classList.add('hidden');
-          btnDisconnect.classList.remove('hidden');
-        } else {
-          tabDot.className = 'w-2 h-2 rounded-full bg-slate-300';
-          pill.className = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full bg-slate-100 text-slate-600 hover:bg-slate-200 transition cursor-pointer flex items-center gap-1.5';
-          pillDot.className = 'w-2 h-2 rounded-full bg-slate-400';
-          pillText.textContent = 'Uzaktan: Kapalı';
-          banner.classList.add('hidden');
-
-          hostBadge.textContent = 'KAPALI';
-          hostBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600';
-          hostActiveBox.classList.add('hidden');
-          btnStartHost.classList.remove('hidden');
-          btnStopHost.classList.add('hidden');
-          btnNewPin.classList.add('hidden');
-
-          clientBadge.textContent = 'BAĞLI DEĞİL';
-          clientBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-slate-100 text-slate-600';
-          clientConnBox.classList.add('hidden');
-          btnConnect.classList.remove('hidden');
-          btnDisconnect.classList.add('hidden');
+      // ==========================================================
+      // 13. v4: PIN GİRİŞİ + WEBSOCKET PC YAZICI KÖPRÜSÜ (PeerJS yerine)
+      // ==========================================================
+      // PIN'i değiştirmek için: buradaki değeri VE sunucudaki ERD_PINS ayarını değiştirin.
+      const SITE_ACCESS_PIN = '2026';
+      // Sayfa başka bir yerde (dosyadan / farklı siteden) açılırsa bağlanılacak köprü sunucusu:
+      const DEFAULT_BRIDGE_WS = 'wss://etiket.45-155-125-181.sslip.io/ws';
+      const DEFAULT_APP_URL = 'https://etiket.45-155-125-181.sslip.io/';
+      const LSK = { pin: 'erd_pin', role: 'erd_role', id: 'erd_device_id', name: 'erd_device_name', hostLog: 'erd_host_log', clientLog: 'erd_client_log' };
+      function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
+      function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
+      const remote = {
+        ws: null, open: false, authed: false, role: 'client', pin: '', pinRejected: false,
+        printers: 0, printerNames: [], clients: 0, pending: 0,
+        retry: 0, retryTimer: null, lastMsg: 0, jobs: {}, printQueue: [], printing: false, wakeLock: null
+      };
+      function deviceId() {
+        let id = lsGet(LSK.id);
+        if (!id) { id = 'd_' + Math.random().toString(36).slice(2, 10) + Date.now().toString(36); lsSet(LSK.id, id); }
+        return id;
+      }
+      function deviceName() {
+        const v = lsGet(LSK.name);
+        if (v) return v;
+        const ua = navigator.userAgent || '';
+        return /iPhone|iPad/.test(ua) ? 'iPhone' : /Android/.test(ua) ? 'Android Telefon' : (remote.role === 'printer' ? 'Yazıcı PC' : 'Bilgisayar');
+      }
+      function bridgeUrl() {
+        if (window.ERD_BRIDGE_WS) return window.ERD_BRIDGE_WS;
+        const p = location.protocol;
+        if (p === 'https:' || p === 'http:') {
+          // Sayfa köprü sunucusundan açıldıysa aynı adres; aksi halde varsayılan sunucu
+          if (/sslip\.io$|^localhost$|^127\.0\.0\.1$/.test(location.hostname) || window.ERD_SAME_HOST) return (p === 'https:' ? 'wss://' : 'ws://') + location.host + '/ws';
         }
-
+        return DEFAULT_BRIDGE_WS;
+      }
+      function appUrl() {
+        if (location.protocol === 'https:' || location.protocol === 'http:') return location.origin + location.pathname;
+        return DEFAULT_APP_URL;
+      }
+      // ---------------- PIN EKRANI ----------------
+      let pinBuffer = '';
+      function renderPinDots() {
+        const box = document.getElementById('pin-dots');
+        box.innerHTML = '';
+        for (let i = 0; i < SITE_ACCESS_PIN.length; i++) {
+          const d = document.createElement('div');
+          d.className = 'pin-dot' + (i < pinBuffer.length ? ' filled' : '');
+          box.appendChild(d);
+        }
+      }
+      function showPinOverlay(msg) {
+        pinBuffer = '';
+        renderPinDots();
+        document.getElementById('pin-msg').textContent = msg || 'Giriş PIN kodunu girin';
+        document.getElementById('pin-overlay').classList.remove('hidden');
+      }
+      function pinWrong(msg) {
+        const box = document.getElementById('pin-box');
+        box.classList.remove('pin-shake'); void box.offsetWidth; box.classList.add('pin-shake');
+        pinBuffer = ''; renderPinDots();
+        document.getElementById('pin-msg').textContent = msg || 'PIN yanlış, tekrar deneyin';
+      }
+      function tryPin(pin) {
+        if (pin !== SITE_ACCESS_PIN) { pinWrong(); return false; }
+        unlockApp(pin);
+        return true;
+      }
+      function unlockApp(pin) {
+        remote.pin = pin; remote.pinRejected = false;
+        lsSet(LSK.pin, pin);
+        document.getElementById('pin-overlay').classList.add('hidden');
+        connectBridge();
+      }
+      function lockApp() {
+        lsSet(LSK.pin, null);
+        remote.pin = '';
+        disconnectBridge();
+        updateRemoteUI();
+        showPinOverlay('Oturum kilitlendi. PIN girin');
+      }
+      function handlePinKey(k) {
+        if (k === 'C') { pinBuffer = pinBuffer.slice(0, -1); renderPinDots(); return; }
+        if (k === 'OK') { tryPin(pinBuffer); return; }
+        if (!/^\d$/.test(k) || pinBuffer.length >= SITE_ACCESS_PIN.length) return;
+        pinBuffer += k; renderPinDots();
+        if (pinBuffer.length === SITE_ACCESS_PIN.length) setTimeout(() => tryPin(pinBuffer), 120);
+      }
+      // ---------------- KÖPRÜ BAĞLANTISI (WebSocket) ----------------
+      function wsSend(obj) {
+        try { if (remote.ws && remote.ws.readyState === 1) { remote.ws.send(JSON.stringify(obj)); return true; } } catch (e) {}
+        return false;
+      }
+      function disconnectBridge() {
+        clearTimeout(remote.retryTimer);
+        if (remote.ws) { try { remote.ws.onclose = null; remote.ws.close(); } catch (e) {} }
+        remote.ws = null; remote.open = false; remote.authed = false; remote.printers = 0;
+      }
+      function connectBridge() {
+        if (!remote.pin) return;
+        clearTimeout(remote.retryTimer);
+        if (remote.ws) { try { remote.ws.onclose = null; remote.ws.close(); } catch (e) {} }
+        remote.open = false; remote.authed = false;
+        updateRemoteUI();
+        let ws;
+        try { ws = new WebSocket(bridgeUrl()); } catch (e) { scheduleReconnect(); return; }
+        remote.ws = ws;
+        ws.onopen = () => {
+          remote.open = true; remote.lastMsg = Date.now();
+          ws.send(JSON.stringify({ t: 'hello', pin: remote.pin, role: remote.role, name: deviceName(), id: deviceId() }));
+        };
+        ws.onmessage = (ev) => {
+          remote.lastMsg = Date.now();
+          let m; try { m = JSON.parse(ev.data); } catch (e) { return; }
+          handleBridgeMessage(m);
+        };
+        ws.onclose = () => {
+          if (remote.ws !== ws) return;
+          remote.open = false; remote.authed = false; remote.printers = 0;
+          updateRemoteUI();
+          scheduleReconnect();
+        };
+        ws.onerror = () => {};
+      }
+      function scheduleReconnect() {
+        clearTimeout(remote.retryTimer);
+        if (!remote.pin || remote.pinRejected) return;
+        const delay = Math.min(8000, Math.round(800 * Math.pow(1.5, remote.retry++)));
+        remote.retryTimer = setTimeout(connectBridge, delay);
+      }
+      function handleBridgeMessage(m) {
+        if (m.t === 'welcome') {
+          remote.authed = true; remote.retry = 0;
+          updateRemoteUI();
+        } else if (m.t === 'status') {
+          remote.printers = m.printers || 0; remote.printerNames = m.printerNames || []; remote.pending = m.pending || 0;
+          if (typeof m.clients === 'number') remote.clients = m.clients;
+          updateRemoteUI();
+        } else if (m.t === 'error' && m.code === 'pin') {
+          remote.pinRejected = true; remote.authed = false;
+          lsSet(LSK.pin, null);
+          showPinOverlay('Sunucu PIN\'i kabul etmedi');
+        } else if (m.t === 'print') {
+          if (remote.role === 'printer') enqueueRemotePrint(m);
+        } else if (m.t === 'sent' || m.t === 'queued' || m.t === 'ack' || m.t === 'progress') {
+          handleJobUpdate(m);
+        }
+      }
+      // Kalp atışı: 10 sn'de bir ping, 30 sn ses yoksa bağlantıyı yenile
+      setInterval(() => {
+        if (!remote.pin) return;
+        if (remote.ws && remote.ws.readyState === 1) {
+          wsSend({ t: 'ping', ts: Date.now() });
+          if (Date.now() - remote.lastMsg > 30000) { try { remote.ws.close(); } catch (e) {} }
+        } else if (!remote.ws || remote.ws.readyState === 3) {
+          if (!remote.retryTimer || remote.retry > 0) { /* zaten planlı */ }
+        }
+      }, 10000);
+      window.addEventListener('online', () => { if (remote.pin && !remote.authed) connectBridge(); });
+      document.addEventListener('visibilitychange', () => {
+        if (document.visibilityState === 'visible' && remote.pin && (!remote.ws || remote.ws.readyState > 1)) connectBridge();
+        if (document.visibilityState === 'visible' && remote.role === 'printer') requestWakeLock();
+      });
+      // ---------------- ARAYÜZ DURUMU ----------------
+      const PILL_BASE = 'text-[11px] font-extrabold px-2.5 py-1 rounded-full transition cursor-pointer flex items-center gap-1.5 ';
+      const PILLS = {
+        ok:     [PILL_BASE + 'bg-emerald-600 text-white hover:bg-emerald-700', 'w-2 h-2 rounded-full bg-white animate-pulse'],
+        wait:   [PILL_BASE + 'bg-amber-100 text-amber-800 hover:bg-amber-200', 'w-2 h-2 rounded-full bg-amber-500 animate-pulse'],
+        off:    [PILL_BASE + 'bg-rose-100 text-rose-700 hover:bg-rose-200', 'w-2 h-2 rounded-full bg-rose-500 animate-pulse'],
+        host:   [PILL_BASE + 'bg-slate-900 text-white hover:bg-slate-800', 'w-2 h-2 rounded-full bg-emerald-400 animate-pulse'],
+        locked: [PILL_BASE + 'bg-slate-100 text-slate-600 hover:bg-slate-200', 'w-2 h-2 rounded-full bg-slate-400']
+      };
+      function isRemoteRedirectActive() {
+        const cb = document.getElementById('remote-redirect-print');
+        return remote.role !== 'printer' && remote.authed && remote.printers > 0 && !!(cb && cb.checked);
+      }
+      function updateRemoteUI() {
+        const isHost = remote.role === 'printer';
+        const $ = (id) => document.getElementById(id);
+        let pillKey, pillText, bannerKey = null, bannerText = '', cardCls = 'bg-slate-50 border-slate-200', icon, title, sub;
+        const n = Math.max(0, remote.clients);
+        if (!remote.pin) {
+          pillKey = 'locked'; pillText = 'Kilitli'; icon = '🔒'; title = 'Kilitli'; sub = 'PIN girildiğinde otomatik bağlanır.';
+        } else if (!remote.authed) {
+          pillKey = 'off'; pillText = isHost ? 'Yazıcı: Sunucuya bağlanıyor…' : 'PC Yazıcı: Bağlanıyor…';
+          icon = '⏳'; title = 'Sunucuya bağlanılıyor…'; sub = 'İnternet bağlantısı kontrol ediliyor, birkaç saniye içinde kendiliğinden bağlanır.'; cardCls = 'bg-rose-50 border-rose-200';
+        } else if (isHost) {
+          pillKey = 'host'; pillText = 'Bu PC Yazıcı • Bağlı' + (n ? ` (${n} cihaz)` : '');
+          bannerKey = 'bg-slate-900'; bannerText = `🖨 PC YAZICI İSTASYONU • Bağlı • gelen etiketler otomatik basılır • Bağlı cihaz: ${n}`;
+          icon = '🖨'; title = 'Bu PC yazıcı istasyonu — Bağlı'; sub = `Telefonlardan gelen etiketler bu PC'nin varsayılan yazıcısından otomatik basılır. Bağlı cihaz: ${n}.`; cardCls = 'bg-emerald-50 border-emerald-200';
+        } else if (remote.printers > 0) {
+          pillKey = 'ok'; pillText = 'PC Yazıcı: Bağlı';
+          bannerKey = 'bg-emerald-600'; bannerText = `📡 PC Yazıcı: Bağlı (${remote.printerNames[remote.printerNames.length - 1] || 'PC'}) • "PC'den Yazdır" dediğinizde doğrudan PC'den çıkar`;
+          icon = '✅'; title = 'PC Yazıcı: Bağlı (' + (remote.printerNames[remote.printerNames.length - 1] || 'PC') + ')'; sub = '"PC\'den Yazdır" dediğiniz etiketler direkt PC yazıcıdan çıkar.'; cardCls = 'bg-emerald-50 border-emerald-200';
+        } else {
+          pillKey = 'wait'; pillText = 'PC Yazıcı: Bekleniyor';
+          icon = '🟡'; title = 'Sunucuya bağlı — PC yazıcı şu an açık değil';
+          sub = 'Yazıcılı PC\'de sayfa (veya .bat) açılınca otomatik bağlanır. Bu arada gönderdikleriniz sıraya alınır, PC açılınca basılır.' + (remote.pending ? ` Sırada: ${remote.pending}` : ''); cardCls = 'bg-amber-50 border-amber-200';
+        }
+        $('remote-header-pill').className = PILLS[pillKey][0];
+        $('remote-pill-dot').className = PILLS[pillKey][1];
+        $('remote-pill-text').textContent = pillText;
+        $('remote-tab-dot').className = PILLS[pillKey][1].replace('w-2 h-2', 'w-2 h-2');
+        const banner = $('remote-active-banner');
+        if (bannerKey) { banner.className = bannerKey + ' text-white text-xs font-bold'; $('remote-banner-text').textContent = bannerText; }
+        else banner.className = 'hidden';
+        $('remote-status-card').className = 'rounded-xl border p-3 flex items-start gap-3 ' + cardCls;
+        $('remote-status-icon').textContent = icon; $('remote-status-title').textContent = title; $('remote-status-sub').textContent = sub;
+        const hostBadge = $('remote-host-status-badge'), clientBadge = $('remote-client-status-badge');
+        const BB = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full ';
+        hostBadge.textContent = isHost ? (remote.authed ? 'AKTİF • BAĞLI' : 'BAĞLANIYOR') : 'KAPALI';
+        hostBadge.className = BB + (isHost ? (remote.authed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700') : 'bg-slate-100 text-slate-600');
+        clientBadge.textContent = isHost ? 'BU PC YAZICI' : (remote.authed ? (remote.printers > 0 ? 'BAĞLI' : 'BEKLENİYOR') : 'BAĞLI DEĞİL');
+        clientBadge.className = BB + (!isHost && remote.authed ? (remote.printers > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') : 'bg-slate-100 text-slate-600');
+        $('remote-host-clients-count').textContent = `Bağlı Telefon: ${n}`;
+        $('btn-remote-make-host').textContent = isHost ? '✖ Yazıcı Modunu Kapat' : "⚡ Bu PC'yi Kalıcı Yazıcı Yap";
+        // his state.remote ile uyum (önizleme / özet metinleri)
+        state.remote.mode = !remote.pin ? 'none' : (isHost ? 'host' : 'client');
+        state.remote.connected = !!(remote.authed && (isHost || remote.printers > 0));
+        state.remote.pin = remote.pin || '';
         updateSummaryUI();
       }
-
+      function setRole(role) {
+        remote.role = role === 'printer' ? 'printer' : 'client';
+        lsSet(LSK.role, remote.role === 'printer' ? 'printer' : null);
+        if (remote.role === 'printer') requestWakeLock();
+        updateRemoteUI();
+        if (remote.pin) connectBridge();
+      }
+      async function requestWakeLock() {
+        try { if ('wakeLock' in navigator && !remote.wakeLock) { remote.wakeLock = await navigator.wakeLock.request('screen'); remote.wakeLock.addEventListener('release', () => { remote.wakeLock = null; }); } } catch (e) {}
+      }
+      // ---------------- GEÇMİŞ KAYITLARI ----------------
+      remote.hostLog = []; remote.clientLog = [];
+      function saveLogs() { lsSet(LSK.hostLog, JSON.stringify(remote.hostLog)); lsSet(LSK.clientLog, JSON.stringify(remote.clientLog)); }
       function renderRemoteLogs() {
-        const hostLogEl = document.getElementById('remote-host-log');
-        const clientLogEl = document.getElementById('remote-client-log');
-
-        if (hostLogEl) {
-          if (state.remote.hostLog.length === 0) {
-            hostLogEl.innerHTML = 'Henüz uzaktan baskı isteği gelmedi.';
-          } else {
-            hostLogEl.innerHTML = '';
-            state.remote.hostLog.forEach(entry => {
-              const div = document.createElement('div');
-              div.className = 'bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-slate-800';
-              div.innerHTML = `
-                <div class="min-w-0">
-                  <p class="font-extrabold truncate">${escapeHtml(entry.summary)}</p>
-                  <p class="text-[10px] text-slate-500">${escapeHtml(entry.time)} • ${entry.count} etiket (${entry.w}×${entry.h} mm)</p>
-                </div>
-                <button type="button" class="reprint-btn shrink-0 bg-slate-900 hover:bg-slate-700 text-white font-bold text-[10px] px-2 py-1 rounded-md cursor-pointer">Yazdır</button>
-              `;
-              div.querySelector('.reprint-btn').addEventListener('click', () => {
-                executeRemotePrintPayload(entry.payload, true);
-              });
-              hostLogEl.appendChild(div);
-            });
-          }
-        }
-
-        if (clientLogEl) {
-          if (state.remote.clientLog.length === 0) {
-            clientLogEl.innerHTML = 'Henüz gönderilen baskı yok.';
-          } else {
-            clientLogEl.innerHTML = '';
-            state.remote.clientLog.forEach(entry => {
-              const div = document.createElement('div');
-              div.className = 'bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-slate-800';
-              div.innerHTML = `
-                <div class="min-w-0">
-                  <p class="font-extrabold truncate">${escapeHtml(entry.summary)}</p>
-                  <p class="text-[10px] text-slate-500">${escapeHtml(entry.time)} • ${entry.count} etiket</p>
-                </div>
-                <span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${entry.ack ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800'}">
-                  ${entry.ack ? '✓ İletildi' : 'Gönderildi'}
-                </span>
-              `;
-              clientLogEl.appendChild(div);
-            });
-          }
-        }
+        const draw = (el, list, emptyText, host) => {
+          if (!el) return;
+          if (!list.length) { el.innerHTML = emptyText; return; }
+          el.innerHTML = list.map(e => {
+            const t = new Date(e.at).toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+            const cls = e.state === 'ok' ? 'bg-emerald-100 text-emerald-800' : e.state === 'err' ? 'bg-rose-100 text-rose-800' : 'bg-amber-100 text-amber-800';
+            return `<div class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-2 flex items-center justify-between gap-2 text-slate-800"><div class="min-w-0"><p class="font-extrabold truncate">${escapeHtml(e.title || 'Etiket')}</p><p class="text-[10px] text-slate-500">${t} • ${escapeHtml(e.dir || '')}</p></div><span class="shrink-0 text-[10px] font-extrabold px-2 py-0.5 rounded-full ${cls}">${escapeHtml(e.text || '')}</span></div>`;
+          }).join('');
+        };
+        draw(document.getElementById('remote-host-log'), remote.hostLog, 'Henüz uzaktan baskı isteği gelmedi.', true);
+        draw(document.getElementById('remote-client-log'), remote.clientLog, 'Henüz gönderilen baskı yok.', false);
       }
-
-      function destroyRemotePeer() {
-        if (state.remote.connectTimer) {
-          clearTimeout(state.remote.connectTimer);
-          state.remote.connectTimer = null;
+      function pushLog(listName, entry) { const l = remote[listName]; l.unshift(Object.assign({ at: Date.now() }, entry)); if (l.length > 30) l.pop(); saveLogs(); renderRemoteLogs(); }
+      function updateClientLog(jobId, text, st) {
+        const e = remote.clientLog.find(x => x.id === jobId);
+        if (e) { e.text = text; e.state = st; saveLogs(); renderRemoteLogs(); }
+      }
+      async function renderJobsToImages(jobs) {
+        const sandbox = document.getElementById('pdf-render-sandbox');
+        const groups = [];
+        const keyIdx = new Map();
+        jobs.forEach(job => {
+          let key; try { key = JSON.stringify(job); } catch (e) { key = Math.random() + ''; }
+          if (keyIdx.has(key)) groups[keyIdx.get(key)].n++;
+          else { keyIdx.set(key, groups.length); groups.push({ job, n: 1 }); }
+        });
+        const pages = [];
+        for (const g of groups) {
+          sandbox.innerHTML = '';
+          const node = buildLabelNodeForJob(g.job, false);
+          sandbox.appendChild(node);
+          await new Promise(r => setTimeout(r, 15));
+          const canvas = await html2canvas(node, { scale: 3, useCORS: true, backgroundColor: '#ffffff', logging: false });
+          pages.push({ img: canvas.toDataURL('image/png'), n: g.n });
         }
-        if (state.remote.heartbeatTimer) {
-          clearInterval(state.remote.heartbeatTimer);
-          state.remote.heartbeatTimer = null;
-        }
+        sandbox.innerHTML = '';
+        return pages;
+      }
+      function jobTitleFor(jobs) {
+        const j = jobs[0];
+        if (!j) return 'Etiket';
+        if (j.type === 'excel') return (j.item && (j.item.name || j.item.barcode)) || 'Barkod Etiketi';
+        if (j.type === 'text') return String((j.settings && j.settings.text) || 'Serbest Yazı').split('\n')[0];
+        if (j.type === 'skt') return 'ÜRT/SKT Etiketi';
+        return 'Etiket';
+      }
+      let pcSendBusy = false;
+      async function sendToPcPrinter(jobsOverride) {
+        if (remote.role === 'printer') { state.remote.activePrintJobs = null; localPrintNow(); return; } // yazıcı PC'nin kendisi: direkt bas
+        const jobs = jobsOverride || getPrintJobs();
+        if (!jobs.length) { showToast('PC\'ye gönderilecek etiket bulunamadı!', 'error'); return; }
+        if (!remote.pin) { showPinOverlay(); return; }
+        if (!remote.authed) { showToast('Sunucuya bağlanılıyor, birkaç saniye sonra tekrar deneyin.', 'error'); connectBridge(); return; }
+        if (!window.html2canvas) { showToast('Görsel kütüphanesi yüklenmedi (internet?).', 'error'); return; }
+        if (pcSendBusy) { showToast('Önceki gönderim hazırlanıyor…', 'info'); return; }
+        pcSendBusy = true;
+        const title = jobTitleFor(jobs) + (jobs.length > 1 ? ` (+${jobs.length - 1})` : '');
+        showToast(`${jobs.length} etiket hazırlanıp PC'ye gönderiliyor…`, 'info');
         try {
-          if (state.remote.clientConn) state.remote.clientConn.close();
-        } catch (e) {}
-        state.remote.hostConns.forEach(c => { try { c.close(); } catch (e) {} });
-        state.remote.hostConns = [];
-        state.remote.clientConn = null;
+          const pages = await renderJobsToImages(jobs);
+          const jobId = 'j_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
+          remote.jobs[jobId] = { title, count: jobs.length, at: Date.now(), done: false };
+          const ok = wsSend({ t: 'print', jobId, w: state.labelW, h: state.labelH, title, from: deviceName(), count: jobs.length, pages });
+          if (!ok) throw new Error('bağlantı yok');
+          pushLog('clientLog', { id: jobId, title, dir: `${jobs.length} etiket → PC`, text: 'Gönderildi…', state: 'wait' });
+          setTimeout(() => {
+            const j = remote.jobs[jobId];
+            if (j && !j.done && !j.queued) { showToast('PC yazıcıdan henüz yanıt gelmedi. PC açık mı?', 'error'); }
+          }, 45000);
+        } catch (e) {
+          console.error(e);
+          showToast('PC\'ye gönderilemedi: ' + (e.message || e), 'error');
+        } finally { pcSendBusy = false; }
+      }
+      function handleJobUpdate(m) {
+        const j = remote.jobs[m.jobId];
+        if (m.t === 'sent') { updateClientLog(m.jobId, 'PC\'ye ulaştı', 'wait'); }
+        else if (m.t === 'queued') { if (j) j.queued = true; updateClientLog(m.jobId, 'Sırada (PC kapalı)', 'wait'); showToast('PC yazıcı şu an kapalı: iş sıraya alındı, PC açılınca basılacak.', 'info'); }
+        else if (m.t === 'progress') { updateClientLog(m.jobId, 'Basılıyor…', 'wait'); }
+        else if (m.t === 'ack') {
+          if (j) j.done = true;
+          if (m.ok) { updateClientLog(m.jobId, `✓ Basıldı (${m.printed || ''})`, 'ok'); showToast(`✓ PC yazıcıdan çıktı: ${m.printed || ''} etiket`, 'success'); }
+          else { updateClientLog(m.jobId, 'Hata', 'err'); showToast('PC yazıcı hatası: ' + (m.error || 'bilinmiyor'), 'error'); }
+        }
+      }
+      // ---------------- PC YAZICI TARAFI: GELEN İŞİ BAS ----------------
+      function enqueueRemotePrint(m) {
+        remote.printQueue.push(m);
+        wsSend({ t: 'progress', jobId: m.jobId, state: 'received' });
+        processRemotePrintQueue();
+      }
+      async function processRemotePrintQueue() {
+        if (remote.printing) return;
+        const m = remote.printQueue.shift();
+        if (!m) return;
+        remote.printing = true;
         try {
-          if (state.remote.peer) state.remote.peer.destroy();
-        } catch (e) {}
-        state.remote.peer = null;
-        state.remote.connected = false;
-        state.remote.mode = 'none';
+          const n = await printRemoteImages(m);
+          wsSend({ t: 'ack', jobId: m.jobId, ok: true, printed: n });
+          pushLog('hostLog', { title: m.title || 'Etiket', dir: `${m.from || 'Telefon'} → bu PC`, text: `✓ ${n} etiket basıldı`, state: 'ok' });
+        } catch (e) {
+          console.error(e);
+          wsSend({ t: 'ack', jobId: m.jobId, ok: false, error: String(e && e.message || e) });
+          pushLog('hostLog', { title: m.title || 'Etiket', dir: `${m.from || 'Telefon'} → bu PC`, text: 'Hata', state: 'err' });
+        }
+        remote.printing = false;
+        setTimeout(processRemotePrintQueue, 400);
       }
-
-      function executeRemotePrintPayload(payload, forcePrint) {
-        if (!payload || !Array.isArray(payload.jobs) || payload.jobs.length === 0) return;
-
-        const shouldAutoPrint = forcePrint || document.getElementById('remote-auto-print').checked;
-        state.remote.lastRemoteJob = payload.jobs[0];
-
-        if (payload.labelW && payload.labelH) {
-          updateLabelDimensions(payload.labelW, payload.labelH, false);
-        }
-        if (state.activeTab === 'remote') {
-          renderActivePreview();
-        }
-
-        if (!shouldAutoPrint) return;
-
-        // Ardışık gelen mobil baskıları sıraya alarak çakışmayı önle
-        state.remote.printQueue.push(payload);
-        processNextRemotePrint();
-      }
-
-      function processNextRemotePrint() {
-        if (state.remote.isPrinting || state.remote.printQueue.length === 0) return;
-        state.remote.isPrinting = true;
-        const payload = state.remote.printQueue.shift();
-
-        if (payload.labelW && payload.labelH) {
-          updateLabelDimensions(payload.labelW, payload.labelH, false);
-        }
-
-        state.remote.activePrintJobs = payload.jobs;
-        populatePrintArea();
-
+      async function printRemoteImages(m) {
+        const w = Math.max(10, Math.min(300, Number(m.w) || state.labelW));
+        const h = Math.max(10, Math.min(300, Number(m.h) || state.labelH));
+        const area = document.getElementById('print-area');
+        area.innerHTML = '';
+        const imgs = [];
+        let total = 0;
+        (m.pages || []).forEach(p => {
+          const cnt = Math.max(1, Math.min(1000, parseInt(p.n, 10) || 1));
+          for (let k = 0; k < cnt && total < 3000; k++) {
+            const img = new Image();
+            img.src = p.img;
+            img.className = 'print-page remote-print-img';
+            img.style.width = w + 'mm'; img.style.height = h + 'mm';
+            area.appendChild(img); imgs.push(img); total++;
+          }
+        });
+        if (!total) throw new Error('Boş iş');
+        await Promise.all(imgs.map(i => (i.decode ? i.decode().catch(() => {}) : Promise.resolve())));
+        const root = document.documentElement;
+        const pageStyle = document.getElementById('dynamic-page-style');
+        const prevPage = pageStyle ? pageStyle.textContent : '';
+        root.style.setProperty('--label-w', w + 'mm');
+        root.style.setProperty('--label-h', h + 'mm');
+        if (pageStyle) pageStyle.textContent = `@page { size: ${w}mm ${h}mm; margin: 0; }`;
         const origTitle = document.title;
         document.title = '';
-        setTimeout(() => {
-          window.print();
-          setTimeout(() => {
-            document.title = origTitle;
-            state.remote.activePrintJobs = null;
-            state.remote.isPrinting = false;
-            processNextRemotePrint();
-          }, 700);
-        }, 120);
+        state.remotePrinting = true;
+        try {
+          await new Promise(r => setTimeout(r, 80));
+          window.print(); // --kiosk-printing ile onaysız/sessiz basar
+          await new Promise(r => setTimeout(r, 400));
+        } finally {
+          state.remotePrinting = false;
+          document.title = origTitle;
+          root.style.setProperty('--label-w', state.labelW + 'mm');
+          root.style.setProperty('--label-h', state.labelH + 'mm');
+          if (pageStyle) pageStyle.textContent = prevPage;
+          area.innerHTML = '';
+        }
+        return total;
       }
-
-      // Windows PC İçin Tek Tıkla Sessiz Baskı (--kiosk-printing) Başlatıcı (.bat) Üretici
-      function downloadKioskLauncherBat() {
-        const isWeb = /^https?:$/i.test(location.protocol) && !location.href.startsWith('about:');
-        const targetUrl = isWeb
-          ? `${location.origin}${location.pathname}?host=1`
-          : 'https://BURAYA-NETLIFY-LINKINIZI-YAZIN.netlify.app/?host=1';
-
-        const batContent = [
+      // ---------------- .BAT BAŞLATICI ----------------
+      function buildPrinterBat(url) {
+        const printerUrl = url + (url.includes('?') ? '&' : '?') + 'yazici=1&pin=' + SITE_ACCESS_PIN;
+        const L = [
           '@echo off',
-          'chcp 65001 >nul',
-          'title ERD Canli Termal Yazici Istasyonu',
-          'echo ======================================================',
-          'echo   ERD CANLI TERMAL YAZICI (SESSIZ BASKI MODU)',
-          'echo ======================================================',
-          'echo.',
-          `set "TARGET_URL=${targetUrl}"`,
-          'set "CHROME_EXE="',
-          'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_EXE=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
-          'if exist "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_EXE=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
-          'if exist "%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME_EXE=%LocalAppData%\\Google\\Chrome\\Application\\chrome.exe"',
-          'if "%CHROME_EXE%"=="" (',
-          '  echo HATA: Google Chrome bulunamadi!',
+          'title ERD PC Yazici',
+          'REM ERD Termal Etiket - PC Yazici (sessiz yazdirma) baslatici',
+          'set "URL=' + printerUrl + '"',
+          'set "PROFIL=%LOCALAPPDATA%\\ERD-Yazici-Chrome"',
+          'set "CHROME="',
+          'if exist "%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME=%ProgramFiles%\\Google\\Chrome\\Application\\chrome.exe"',
+          'if not defined CHROME if exist "%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME=%ProgramFiles(x86)%\\Google\\Chrome\\Application\\chrome.exe"',
+          'if not defined CHROME if exist "%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe" set "CHROME=%LOCALAPPDATA%\\Google\\Chrome\\Application\\chrome.exe"',
+          'if not defined CHROME (',
+          '  echo Google Chrome bulunamadi. Lutfen Chrome kurun: https://www.google.com/chrome/',
           '  pause',
-          '  exit /b',
+          '  exit /b 1',
           ')',
-          'echo Chrome sessiz yazdirma (--kiosk-printing) ile aciliyor...',
-          'start "" "%CHROME_EXE%" --kiosk-printing --user-data-dir="%LOCALAPPDATA%\\ERD_Canli_Yazici" "%TARGET_URL%"',
-          'exit'
-        ].join('\r\n');
-
-        const blob = new Blob([batContent], { type: 'application/octet-stream' });
-        const url = URL.createObjectURL(blob);
+          'REM Windows acilisinda otomatik baslasin (bir kere kopyalanir)',
+          'set "BASLANGIC=%APPDATA%\\Microsoft\\Windows\\Start Menu\\Programs\\Startup"',
+          'if /I not "%~dp0"=="%BASLANGIC%\\" copy /Y "%~f0" "%BASLANGIC%\\ERD-PC-Yazici.bat" >nul 2>&1',
+          'start "" "%CHROME%" --user-data-dir="%PROFIL%" --kiosk-printing --no-first-run --no-default-browser-check --disable-background-timer-throttling --disable-renderer-backgrounding --disable-backgrounding-occluded-windows --app="%URL%"',
+          'exit /b 0'
+        ];
+        return L.join('\r\n') + '\r\n';
+      }
+      function downloadPrinterBat() {
+        const blob = new Blob([buildPrinterBat(appUrl())], { type: 'application/octet-stream' });
         const a = document.createElement('a');
-        a.href = url;
-        a.download = 'ERD_Canli_Yazici_Baslat.bat';
+        a.href = URL.createObjectURL(blob);
+        a.download = 'ERD-PC-Yazici.bat';
         a.click();
-        setTimeout(() => URL.revokeObjectURL(url), 1000);
-
-        if (!isWeb) {
-          showToast('.bat indirildi! İçindeki TARGET_URL satırına Netlify linkinizi yazıp kaydedin.', 'info');
-        } else {
-          showToast('ERD_Canli_Yazici_Baslat.bat indirildi! PC\'de çift tıklayarak canlı yazıcıyı başlatın.', 'success');
-        }
+        setTimeout(() => URL.revokeObjectURL(a.href), 2000);
+        showToast('.bat indirildi: PC\'de çift tıklayın.', 'success');
       }
-
-      function startRemoteHost(forceNewPin) {
-        if (typeof Peer === 'undefined') {
-          showToast('Uzaktan bağlantı kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.', 'error');
-          return;
-        }
-
-        destroyRemotePeer();
-
-        let pin = '';
-        if (!forceNewPin) {
-          try { pin = localStorage.getItem(STORAGE_KEY_REMOTE_PIN) || ''; } catch (e) {}
-        }
-        if (!/^\d{6}$/.test(pin)) {
-          pin = generateRemotePin();
-        }
-        try { localStorage.setItem(STORAGE_KEY_REMOTE_PIN, pin); } catch (e) {}
-
-        state.remote.mode = 'host';
-        state.remote.pin = pin;
-
-        const hostBadge = document.getElementById('remote-host-status-badge');
-        if (hostBadge) {
-          hostBadge.textContent = 'BAŞLATILIYOR...';
-          hostBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-blue-100 text-blue-800';
-        }
-
-        try {
-          const peer = new Peer('erd-prn-' + pin, PEER_CONFIG);
-          state.remote.peer = peer;
-
-          peer.on('open', () => {
-            state.remote.connected = true;
-            document.getElementById('remote-host-pin-display').textContent = pin;
-
-            // Eşleştirme QR Kodu Oluştur
-            const qrTarget = document.getElementById('remote-host-qr');
-            const qrPayload = /^https?:$/i.test(location.protocol)
-              ? `${location.origin}${location.pathname}?pair=${pin}`
-              : `ERD-PAIR:${pin}`;
-            renderQrCodeBox(qrTarget, qrPayload, 140);
-
-            updateRemoteUI();
-            showToast(`PC Yazıcı İstasyonu hazır! Kod: ${pin}`, 'success');
-          });
-
-          peer.on('connection', (conn) => {
-            conn.on('open', () => {
-              state.remote.hostConns.push(conn);
-              updateRemoteUI();
-              playScannerBeep(1200, 90);
-              showToast('📱 Bir telefon PC Yazıcıya bağlandı!', 'success');
-              try {
-                conn.send({ type: 'HELLO', labelW: state.labelW, labelH: state.labelH });
-              } catch (e) {}
-            });
-
-            conn.on('data', (payload) => {
-              if (!payload || typeof payload !== 'object') return;
-              if (payload.type === 'PRINT_JOB' && Array.isArray(payload.jobs) && payload.jobs.length > 0) {
-                const now = new Date();
-                const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-
-                state.remote.hostLog.unshift({
-                  time: timeStr,
-                  summary: payload.summary || 'Uzaktan Etiket',
-                  count: payload.jobs.length,
-                  w: payload.labelW || state.labelW,
-                  h: payload.labelH || state.labelH,
-                  payload
-                });
-                if (state.remote.hostLog.length > 20) state.remote.hostLog.pop();
-                renderRemoteLogs();
-
-                // Telefona teslim onayı gönder
-                try {
-                  conn.send({ type: 'PRINT_ACK', jobId: payload.jobId, count: payload.jobs.length });
-                } catch (e) {}
-
-                playScannerBeep(1600, 120);
-                showToast(`📡 Telefondan ${payload.jobs.length} etiket geldi!`, 'info');
-                executeRemotePrintPayload(payload, false);
-              }
-            });
-
-            conn.on('close', () => {
-              state.remote.hostConns = state.remote.hostConns.filter(c => c !== conn);
-              updateRemoteUI();
-              showToast('Bağlı telefon ayrıldı.', 'info');
-            });
-
-            conn.on('error', () => {
-              state.remote.hostConns = state.remote.hostConns.filter(c => c !== conn);
-              updateRemoteUI();
-            });
-          });
-
-          peer.on('disconnected', () => {
-            if (state.remote.mode === 'host' && state.remote.peer && !state.remote.peer.destroyed) {
-              try { state.remote.peer.reconnect(); } catch (e) {}
-            }
-          });
-
-          peer.on('error', (err) => {
-            console.error('Host Peer error:', err);
-            if (err && err.type === 'unavailable-id') {
-              showToast('Kod kullanımda, yeni kod oluşturuluyor...', 'info');
-              startRemoteHost(true);
-              return;
-            }
-            showToast('PC İstasyonu bağlantı hatası oluştu. Tekrar deneyin.', 'error');
-            destroyRemotePeer();
-            updateRemoteUI();
-          });
-        } catch (err) {
-          console.error(err);
-          showToast('PC İstasyonu başlatılamadı.', 'error');
-          destroyRemotePeer();
-          updateRemoteUI();
-        }
+      // ---------------- OLAYLAR ----------------
+      function localPrintNow() {
+        const count = populatePrintArea();
+        if (count === 0) { showToast('Yazdırılacak etiket bulunamadı!', 'error'); return; }
+        const origTitle = document.title;
+        document.title = '';
+        setTimeout(() => { window.print(); setTimeout(() => { document.title = origTitle; }, 500); }, 80);
       }
-
-      function stopRemoteHost() {
-        destroyRemotePeer();
-        updateRemoteUI();
-        showToast('PC Yazıcı İstasyonu kapatıldı.', 'info');
-      }
-
-      function connectToRemoteHost(pinRaw) {
-        if (typeof Peer === 'undefined') {
-          showToast('Uzaktan bağlantı kütüphanesi yüklenemedi. İnternet bağlantınızı kontrol edin.', 'error');
-          return;
-        }
-        const pin = String(pinRaw || '').replace(/\D/g, '').slice(0, 6);
-        if (pin.length !== 6) {
-          showToast('Lütfen PC ekranındaki 6 haneli kodu girin.', 'error');
-          return;
-        }
-
-        destroyRemotePeer();
-        state.remote.mode = 'client';
-        state.remote.pin = pin;
-
-        const clientBadge = document.getElementById('remote-client-status-badge');
-        if (clientBadge) {
-          clientBadge.textContent = 'BAĞLANIYOR...';
-          clientBadge.className = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full bg-blue-100 text-blue-800';
-        }
-
-        try {
-          const peer = new Peer(undefined, PEER_CONFIG);
-          state.remote.peer = peer;
-
-          state.remote.connectTimer = setTimeout(() => {
-            if (!state.remote.connected) {
-              destroyRemotePeer();
-              updateRemoteUI();
-              showToast('PC İstasyonuna ulaşılamadı. PC\'de istasyonun açık olduğundan ve kodun doğru olduğundan emin olun.', 'error');
-            }
-          }, 12000);
-
-          peer.on('open', () => {
-            const conn = peer.connect('erd-prn-' + pin, { reliable: true });
-            state.remote.clientConn = conn;
-
-            conn.on('open', () => {
-              if (state.remote.connectTimer) {
-                clearTimeout(state.remote.connectTimer);
-                state.remote.connectTimer = null;
-              }
-              state.remote.connected = true;
-              updateRemoteUI();
-              playScannerBeep(1500, 100);
-              showToast(`✓ PC Yazıcıya bağlanıldı! (Kod: ${pin})`, 'success');
-
-              // Mobil bağlantının uykuya geçmemesi için 15 sn'de bir canlılık sinyali
-              if (state.remote.heartbeatTimer) clearInterval(state.remote.heartbeatTimer);
-              state.remote.heartbeatTimer = setInterval(() => {
-                if (state.remote.clientConn && state.remote.clientConn.open) {
-                  try { state.remote.clientConn.send({ type: 'PING' }); } catch (e) {}
-                }
-              }, 15000);
-            });
-
-            conn.on('data', (msg) => {
-              if (!msg || typeof msg !== 'object') return;
-              if (msg.type === 'PRINT_ACK') {
-                const entry = state.remote.clientLog.find(x => x.jobId === msg.jobId);
-                if (entry) entry.ack = true;
-                renderRemoteLogs();
-                playScannerBeep(1750, 90);
-                showToast(`✓ PC Yazıcıya ulaştı (${msg.count} etiket)!`, 'success');
-              } else if (msg.type === 'HELLO' && msg.labelW && msg.labelH) {
-                // PC'nin etiket ölçüsünü bilgi olarak alabiliriz (isteğe bağlı)
-              }
-            });
-
-            conn.on('close', () => {
-              destroyRemotePeer();
-              updateRemoteUI();
-              showToast('PC Yazıcı bağlantısı kesildi.', 'info');
-            });
-
-            conn.on('error', () => {
-              destroyRemotePeer();
-              updateRemoteUI();
-              showToast('PC Yazıcı bağlantısı koptu.', 'error');
-            });
-          });
-
-          peer.on('error', (err) => {
-            console.error('Client Peer error:', err);
-            destroyRemotePeer();
-            updateRemoteUI();
-            if (err && err.type === 'peer-unavailable') {
-              showToast(`"${pin}" kodlu PC İstasyonu bulunamadı. PC'de İstasyonu Başlat'a bastığınızdan emin olun.`, 'error');
-            } else {
-              showToast('Bağlantı kurulamadı. İnternet bağlantınızı kontrol edin.', 'error');
-            }
-          });
-        } catch (err) {
-          console.error(err);
-          destroyRemotePeer();
-          updateRemoteUI();
-          showToast('Bağlantı başlatılamadı.', 'error');
-        }
-      }
-
-      function disconnectRemoteClient() {
-        destroyRemotePeer();
-        updateRemoteUI();
-        showToast('PC Yazıcı bağlantısı kapatıldı.', 'info');
-      }
-
-      function sendJobsToRemotePc(jobs, summaryLabel) {
-        if (state.remote.mode !== 'client' || !state.remote.connected || !state.remote.clientConn) {
-          showToast('PC Yazıcı bağlı değil!', 'error');
-          return false;
-        }
-        if (!jobs || jobs.length === 0) {
-          showToast('Gönderilecek etiket bulunamadı!', 'error');
-          return false;
-        }
-
-        try {
-          const jobId = 'job_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6);
+      function bindRemoteEvents() {
+        document.getElementById('btn-lock').addEventListener('click', lockApp);
+        document.getElementById('btn-pc-print-main').addEventListener('click', () => sendToPcPrinter());
+        document.getElementById('btn-pc-print-secondary').addEventListener('click', () => sendToPcPrinter());
+        document.getElementById('btn-remote-make-host').addEventListener('click', () => {
+          if (!remote.pin) { showPinOverlay(); return; }
+          if (remote.role === 'printer') { setRole('client'); showToast('Yazıcı modu kapatıldı.', 'info'); }
+          else { setRole('printer'); showToast('Bu PC artık kalıcı PC Yazıcı. Sessiz baskı için .bat ile açın.', 'success'); }
+        });
+        document.getElementById('btn-download-kiosk-bat').addEventListener('click', downloadPrinterBat);
+        document.getElementById('remote-redirect-print').addEventListener('change', updateSummaryUI);
+        document.getElementById('btn-remote-test-send').addEventListener('click', () => {
           const now = new Date();
-          const timeStr = `${String(now.getHours()).padStart(2, '0')}:${String(now.getMinutes()).padStart(2, '0')}:${String(now.getSeconds()).padStart(2, '0')}`;
-
-          state.remote.clientConn.send({
-            type: 'PRINT_JOB',
-            jobId,
-            labelW: state.labelW,
-            labelH: state.labelH,
-            summary: summaryLabel || 'Uzaktan Etiket',
-            jobs
-          });
-
-          state.remote.clientLog.unshift({
-            jobId,
-            time: timeStr,
-            summary: summaryLabel || 'Uzaktan Etiket',
-            count: jobs.length,
-            ack: false
-          });
-          if (state.remote.clientLog.length > 20) state.remote.clientLog.pop();
-          renderRemoteLogs();
-
-          showToast(`📡 ${jobs.length} etiket PC Yazıcıya gönderiliyor...`, 'info');
-          return true;
-        } catch (err) {
-          console.error('Remote send error:', err);
-          showToast('PC Yazıcıya gönderilemedi. Bağlantıyı kontrol edin.', 'error');
-          return false;
-        }
+          sendToPcPrinter([{ type: 'text', settings: {
+            text: 'TEST ETİKETİ\n' + deviceName() + '\n' + formatDateTR(now) + ' ' + now.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }),
+            fontSize: 16, autofit: true, leading: 1.18, fontFamily: 'Inter, Arial, sans-serif', align: 'center', border: 'solid-thick', icon: 'check',
+            uppercase: true, firstAccent: false, invertHeader: true, invertAll: false, addCode: false
+          } }]);
+        });
+        document.querySelectorAll('.pin-key').forEach(b => b.addEventListener('click', () => handlePinKey(b.dataset.k)));
+        window.addEventListener('keydown', (e) => {
+          if (document.getElementById('pin-overlay').classList.contains('hidden')) return;
+          if (/^\d$/.test(e.key)) handlePinKey(e.key);
+          else if (e.key === 'Backspace') handlePinKey('C');
+          else if (e.key === 'Enter') handlePinKey('OK');
+        });
       }
+      function initRemote() {
+        try { remote.hostLog = JSON.parse(lsGet(LSK.hostLog) || '[]') || []; } catch (e) { remote.hostLog = []; }
+        try { remote.clientLog = JSON.parse(lsGet(LSK.clientLog) || '[]') || []; } catch (e) { remote.clientLog = []; }
+        renderRemoteLogs();
+        // URL parametreleri: ?yazici=1 (kalıcı PC yazıcı), ?yazici=0 (kapat), ?pin=2026 (otomatik giriş); eski ?host=1 de çalışır
+        const params = new URLSearchParams(location.search);
+        const yz = params.get('yazici') || params.get('host') || params.get('printer');
+        if (yz === '1') lsSet(LSK.role, 'printer');
+        if (yz === '0') lsSet(LSK.role, null);
+        remote.role = lsGet(LSK.role) === 'printer' ? 'printer' : 'client';
+        const nameInput = document.getElementById('remote-device-name');
+        nameInput.value = deviceName();
+        nameInput.addEventListener('change', () => { lsSet(LSK.name, nameInput.value.trim() || null); if (remote.pin) connectBridge(); });
+        const urlPin = params.get('pin');
+        const savedPin = lsGet(LSK.pin);
+        updateRemoteUI();
+        if (urlPin && urlPin === SITE_ACCESS_PIN) unlockApp(urlPin);
+        else if (savedPin && savedPin === SITE_ACCESS_PIN) unlockApp(savedPin);
+        else showPinOverlay();
+        if (remote.role === 'printer') { requestWakeLock(); switchTab('remote'); }
+      }
+
 
       function getPrintJobs() {
         const jobs = [];
@@ -3996,9 +3928,7 @@ EDİNİZ</textarea>
           queue: 'Baskı Kuyruğu',
           remote: 'Uzaktan Yazıcı'
         };
-        const isRemoteRedirect = state.remote.mode === 'client' &&
-          state.remote.connected &&
-          document.getElementById('remote-redirect-print').checked;
+        const isRemoteRedirect = isRemoteRedirectActive();
 
         document.getElementById('print-summary-text').textContent = `${modeNames[state.activeTab]} • ${total} Etiket (${state.labelW}×${state.labelH} mm)${isRemoteRedirect ? ' • 📡 PC Yazıcı' : ''}`;
         document.getElementById('btn-print-label').textContent = isRemoteRedirect
@@ -4116,9 +4046,7 @@ EDİNİZ</textarea>
       }
 
       function triggerDirectPrint() {
-        const isRemoteRedirect = state.remote.mode === 'client' &&
-          state.remote.connected &&
-          document.getElementById('remote-redirect-print').checked;
+        const isRemoteRedirect = isRemoteRedirectActive();
 
         if (isRemoteRedirect) {
           const jobs = getPrintJobs();
@@ -4134,7 +4062,7 @@ EDİNİZ</textarea>
             queue: 'Karışık Baskı Kuyruğu',
             remote: 'Uzaktan Etiket'
           };
-          sendJobsToRemotePc(jobs, summaryMap[state.activeTab]);
+          sendToPcPrinter(jobs);
           return;
         }
 
@@ -4346,7 +4274,7 @@ EDİNİZ</textarea>
           }
         });
         window.addEventListener('beforeprint', () => {
-          populatePrintArea();
+          if (!state.remotePrinting) populatePrintArea();
         });
         window.addEventListener('afterprint', () => {
           state.remote.activePrintJobs = null;
@@ -4441,73 +4369,7 @@ EDİNİZ</textarea>
           showToast('Okutma geçmişi temizlendi.', 'info');
         });
 
-        // Uzaktan Yazıcı (PC İstasyonu & Telefon Bağlantısı) Olayları
-        document.getElementById('btn-remote-start-host').addEventListener('click', () => startRemoteHost(false));
-        document.getElementById('btn-remote-stop-host').addEventListener('click', stopRemoteHost);
-        document.getElementById('btn-remote-new-pin').addEventListener('click', () => startRemoteHost(true));
-
-        document.getElementById('btn-copy-remote-pin').addEventListener('click', () => {
-          if (copyTextSafe(state.remote.pin)) {
-            showToast(`Bağlantı kodu (${state.remote.pin}) kopyalandı!`, 'success');
-          }
-        });
-
-        document.getElementById('btn-copy-remote-link').addEventListener('click', () => {
-          const isWeb = /^https?:$/i.test(location.protocol) && !location.href.startsWith('about:');
-          if (!isWeb) {
-            showToast('Link paylaşmak için bu HTML dosyasını Netlify Drop veya GitHub Pages\'e yükleyip açın.', 'info');
-            return;
-          }
-          const fullUrl = `${location.origin}${location.pathname}?pair=${state.remote.pin}`;
-          if (copyTextSafe(fullUrl)) {
-            showToast('Bağlantı linki kopyalandı! Telefona WhatsApp ile gönderip tıklayın.', 'success');
-          }
-        });
-
-        document.getElementById('btn-download-kiosk-bat').addEventListener('click', downloadKioskLauncherBat);
-
-        const joinInput = document.getElementById('remote-join-code');
-        document.getElementById('btn-remote-connect').addEventListener('click', () => {
-          connectToRemoteHost(joinInput.value);
-        });
-        joinInput.addEventListener('keydown', (e) => {
-          if (e.key === 'Enter') {
-            e.preventDefault();
-            connectToRemoteHost(joinInput.value);
-          }
-        });
-
-        document.getElementById('btn-remote-disconnect').addEventListener('click', disconnectRemoteClient);
-
-        document.getElementById('btn-remote-scan-qr').addEventListener('click', () => {
-          state.camera.pairScanMode = true;
-          switchTab('camera');
-          startCameraScanner();
-        });
-
-        document.getElementById('remote-redirect-print').addEventListener('change', updateSummaryUI);
-
-        document.getElementById('btn-remote-test-send').addEventListener('click', () => {
-          const testJob = {
-            type: 'text',
-            settings: {
-              text: `UZAKTAN BASKI\nBAĞLANTI BAŞARILI\n${formatDateTR(new Date())}`,
-              fontSize: 16,
-              autofit: true,
-              leading: 1.18,
-              fontFamily: 'Inter, Arial, sans-serif',
-              align: 'center',
-              border: 'solid-thick',
-              icon: 'check',
-              uppercase: true,
-              firstAccent: false,
-              invertHeader: true,
-              invertAll: false,
-              addCode: false
-            }
-          };
-          sendJobsToRemotePc([testJob], 'Test Etiketi');
-        });
+        bindRemoteEvents();
 
         // Chrome Yazıcı Rehberi Modalı
         const chromeModal = document.getElementById('chrome-help-modal');
@@ -4971,25 +4833,8 @@ EDİNİZ</textarea>
         updateLabelDimensions(70, 44, false);
         renderQueueList();
         renderCameraHistory();
-        updateRemoteUI();
         renderActivePreview();
-
-        // Yerel dosya veya önizleme iframe'i ise Uzaktan Yazıcı sekmesinde bilgilendirme şeridini göster
-        const hostingTip = document.getElementById('remote-hosting-tip');
-        // URL'de ?host=1 varsa PC İstasyonunu, ?pair=XXXXXX varsa Telefon bağlantısını otomatik başlat
-        try {
-          const params = new URLSearchParams(window.location.search);
-          const autoHost = params.get('host');
-          const autoPair = params.get('pair');
-          if (autoHost === '1') {
-            switchTab('remote');
-            setTimeout(() => startRemoteHost(false), 400);
-          } else if (autoPair && /^\d{6}$/.test(autoPair)) {
-            document.getElementById('remote-join-code').value = autoPair;
-            switchTab('remote');
-            setTimeout(() => connectToRemoteHost(autoPair), 400);
-          }
-        } catch (e) {}
+        initRemote();
       }
 
       if (document.readyState === 'loading') {
