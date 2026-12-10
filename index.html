@@ -1089,7 +1089,7 @@ EDİNİZ</textarea>
               <h2 class="text-sm font-extrabold">Telefondan PC Yazıcısına PIN ile Canlı Baskı</h2>
             </div>
             <p class="text-xs text-slate-300 leading-relaxed">
-              <strong>1. PC'de:</strong> Yazıcıya bağlı bilgisayarda sayfayı açıp PIN <code class="bg-slate-700 px-1 py-0.5 rounded">007</code> girin ve <strong>Bu PC'yi Kalıcı Yazıcı Yap</strong>'a basın (ya da <strong>.bat</strong> ile açın). PC kendiliğinden yeniden bağlanır.<br/>
+              <strong>1. PC'de:</strong> Yazıcıya bağlı bilgisayarda sayfayı açıp PIN <code class="bg-slate-700 px-1 py-0.5 rounded">2026</code> girin ve <strong>Bu PC'yi Kalıcı Yazıcı Yap</strong>'a basın (ya da <strong>.bat</strong> ile açın). PC kendiliğinden yeniden bağlanır.<br/>
               <strong>2. Telefonda:</strong> Aynı siteyi açıp PIN'i girin. Üstte yeşil <strong>PC Yazıcı: Bağlı</strong> yazar.<br/>
               <strong>3. Yazdır:</strong> <strong>📡 PC'den Yazdır</strong> dediğiniz anda etiket onaysız PC'deki yazıcıdan çıkar; telefonda <strong>✓ Basıldı</strong> bildirimi görürsünüz. PC kapalıysa iş sıraya alınır, PC açılınca basılır.
             </p>
@@ -3406,14 +3406,7 @@ EDİNİZ</textarea>
       const LSK = { pin: 'erd_pin', role: 'erd_role', id: 'erd_device_id', name: 'erd_device_name', hostLog: 'erd_host_log', clientLog: 'erd_client_log' };
       function lsGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
       function lsSet(k, v) { try { if (v === null || v === undefined) localStorage.removeItem(k); else localStorage.setItem(k, v); } catch (e) {} }
-      const _qs = new URLSearchParams(location.search);
-      // Sekme kimliği + kiosk bayrağı (.bat'ın açtığı URL'deki &kiosk=1; sekme yenilense de sessionStorage'da kalır)
-      const TAB_ID = 't_' + Math.random().toString(36).slice(2, 9);
-      let IS_KIOSK = false;
-      try { if (_qs.get('kiosk') === '1') sessionStorage.setItem('erd_kiosk', '1'); IS_KIOSK = sessionStorage.getItem('erd_kiosk') === '1'; } catch (e) { IS_KIOSK = _qs.get('kiosk') === '1'; }
-      const FORCE_PNG = _qs.get('png') === '1'; // test / acil durum: etiketi PNG olarak gönder
       const remote = {
-        active: true, activeName: '', activeSameDevice: false, activeKiosk: false,
         ws: null, open: false, authed: false, role: 'client', pin: '', pinRejected: false,
         printers: 0, printerNames: [], clients: 0, pending: 0,
         retry: 0, retryTimer: null, lastMsg: 0, jobs: {}, printQueue: [], printing: false, wakeLock: null
@@ -3511,7 +3504,7 @@ EDİNİZ</textarea>
         remote.ws = ws;
         ws.onopen = () => {
           remote.open = true; remote.lastMsg = Date.now();
-          ws.send(JSON.stringify({ t: 'hello', pin: remote.pin, role: remote.role, name: deviceName(), id: deviceId(), tab: TAB_ID, kiosk: IS_KIOSK }));
+          ws.send(JSON.stringify({ t: 'hello', pin: remote.pin, role: remote.role, name: deviceName(), id: deviceId() }));
         };
         ws.onmessage = (ev) => {
           remote.lastMsg = Date.now();
@@ -3538,7 +3531,6 @@ EDİNİZ</textarea>
           updateRemoteUI();
         } else if (m.t === 'status') {
           remote.printers = m.printers || 0; remote.printerNames = m.printerNames || []; remote.pending = m.pending || 0;
-          remote.active = (typeof m.active === 'boolean') ? m.active : true; remote.activeName = m.activeName || ''; remote.activeSameDevice = !!m.activeSameDevice; remote.activeKiosk = !!m.activeKiosk;
           if (typeof m.clients === 'number') remote.clients = m.clients;
           updateRemoteUI();
         } else if (m.t === 'error' && m.code === 'pin') {
@@ -3589,22 +3581,14 @@ EDİNİZ</textarea>
         } else if (!remote.authed) {
           pillKey = 'off'; pillText = isHost ? 'Yazıcı: Sunucuya bağlanıyor…' : 'PC Yazıcı: Bağlanıyor…';
           icon = '⏳'; title = 'Sunucuya bağlanılıyor…'; sub = 'İnternet bağlantısı kontrol ediliyor, birkaç saniye içinde kendiliğinden bağlanır.'; cardCls = 'bg-rose-50 border-rose-200';
-        } else if (isHost && !remote.active) {
-          const msg = remote.activeSameDevice ? "Bu PC'de başka bir yazıcı sekmesi aktif" : ('Başka bir PC yazıcı aktif' + (remote.activeName ? ': ' + remote.activeName : ''));
-          pillKey = 'wait'; pillText = 'Yazıcı: Beklemede';
-          bannerKey = 'bg-amber-600'; bannerText = '⏸ ' + msg + ' • bu sekme beklemede, iş yazdırmaz (aktif sekme kapanırsa otomatik devralır)';
-          icon = '⏸'; title = msg; sub = 'Her iş yalnızca tek yazıcı sekmesinde basılır. Aktif sekme kapanırsa bu sekme otomatik devralır.'; cardCls = 'bg-amber-50 border-amber-200';
         } else if (isHost) {
-          pillKey = 'host'; pillText = 'Bu PC Yazıcı • Bağlı' + (n ? ` (${n} cihaz)` : '') + (IS_KIOSK ? ' • Sessiz' : ' • ⚠ Onaylı');
-          if (IS_KIOSK) { bannerKey = 'bg-slate-900'; bannerText = `🔇 ONAYSIZ (SESSİZ) BASKI AKTİF • PC Yazıcı İstasyonu bağlı • Bağlı cihaz: ${n}`; }
-          else { bannerKey = 'bg-amber-600'; bannerText = `⚠ Onaysız baskı için ERD-PC-Yazici.bat ile açın • şu an her baskıda Chrome onay penceresi çıkar • Bağlı cihaz: ${n}`; }
-          icon = IS_KIOSK ? '🖨' : '⚠️'; title = IS_KIOSK ? 'Bu PC yazıcı istasyonu — Bağlı, sessiz baskı AKTİF' : 'Bu PC yazıcı istasyonu — Bağlı, ama sessiz baskı KAPALI';
-          sub = IS_KIOSK ? `Telefonlardan gelen etiketler bu PC'nin varsayılan yazıcısından onaysız basılır. Bağlı cihaz: ${n}.` : 'Onaysız baskı için ERD-PC-Yazici.bat ile açın. Aksi halde her baskıda Chrome yazdır onayı ister.';
-          cardCls = IS_KIOSK ? 'bg-emerald-50 border-emerald-200' : 'bg-amber-50 border-amber-200';
+          pillKey = 'host'; pillText = 'Bu PC Yazıcı • Bağlı' + (n ? ` (${n} cihaz)` : '');
+          bannerKey = 'bg-slate-900'; bannerText = `🖨 PC YAZICI İSTASYONU • Bağlı • gelen etiketler otomatik basılır • Bağlı cihaz: ${n}`;
+          icon = '🖨'; title = 'Bu PC yazıcı istasyonu — Bağlı'; sub = `Telefonlardan gelen etiketler bu PC'nin varsayılan yazıcısından otomatik basılır. Bağlı cihaz: ${n}.`; cardCls = 'bg-emerald-50 border-emerald-200';
         } else if (remote.printers > 0) {
           pillKey = 'ok'; pillText = 'PC Yazıcı: Bağlı';
-          bannerKey = 'bg-emerald-600'; bannerText = `📡 PC Yazıcı: Bağlı (${remote.activeName || remote.printerNames[remote.printerNames.length - 1] || 'PC'}) • "PC'den Yazdır" dediğinizde doğrudan PC'den çıkar`;
-          icon = '✅'; title = 'PC Yazıcı: Bağlı (' + (remote.activeName || remote.printerNames[remote.printerNames.length - 1] || 'PC') + ')'; sub = '"PC\'den Yazdır" dediğiniz etiketler direkt PC yazıcıdan çıkar.'; cardCls = 'bg-emerald-50 border-emerald-200';
+          bannerKey = 'bg-emerald-600'; bannerText = `📡 PC Yazıcı: Bağlı (${remote.printerNames[remote.printerNames.length - 1] || 'PC'}) • "PC'den Yazdır" dediğinizde doğrudan PC'den çıkar`;
+          icon = '✅'; title = 'PC Yazıcı: Bağlı (' + (remote.printerNames[remote.printerNames.length - 1] || 'PC') + ')'; sub = '"PC\'den Yazdır" dediğiniz etiketler direkt PC yazıcıdan çıkar.'; cardCls = 'bg-emerald-50 border-emerald-200';
         } else {
           pillKey = 'wait'; pillText = 'PC Yazıcı: Bekleniyor';
           icon = '🟡'; title = 'Sunucuya bağlı — PC yazıcı şu an açık değil';
@@ -3621,8 +3605,8 @@ EDİNİZ</textarea>
         $('remote-status-icon').textContent = icon; $('remote-status-title').textContent = title; $('remote-status-sub').textContent = sub;
         const hostBadge = $('remote-host-status-badge'), clientBadge = $('remote-client-status-badge');
         const BB = 'text-[10px] font-extrabold uppercase px-2 py-1 rounded-full ';
-        hostBadge.textContent = isHost ? (remote.authed ? (remote.active ? (IS_KIOSK ? 'AKTİF • SESSİZ' : 'AKTİF • ONAYLI') : 'BEKLEMEDE') : 'BAĞLANIYOR') : 'KAPALI';
-        hostBadge.className = BB + (isHost ? (remote.authed ? (remote.active ? (IS_KIOSK ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') : 'bg-amber-100 text-amber-800') : 'bg-rose-100 text-rose-700') : 'bg-slate-100 text-slate-600');
+        hostBadge.textContent = isHost ? (remote.authed ? 'AKTİF • BAĞLI' : 'BAĞLANIYOR') : 'KAPALI';
+        hostBadge.className = BB + (isHost ? (remote.authed ? 'bg-emerald-100 text-emerald-800' : 'bg-rose-100 text-rose-700') : 'bg-slate-100 text-slate-600');
         clientBadge.textContent = isHost ? 'BU PC YAZICI' : (remote.authed ? (remote.printers > 0 ? 'BAĞLI' : 'BEKLENİYOR') : 'BAĞLI DEĞİL');
         clientBadge.className = BB + (!isHost && remote.authed ? (remote.printers > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-amber-100 text-amber-800') : 'bg-slate-100 text-slate-600');
         $('remote-host-clients-count').textContent = `Bağlı Telefon: ${n}`;
@@ -3693,23 +3677,6 @@ EDİNİZ</textarea>
         if (j.type === 'skt') return 'ÜRT/SKT Etiketi';
         return 'Etiket';
       }
-      // Etiket VERİSİ gönderilir (şablon alanları, ayarlar, ölçü); PC kendi yerel yazdırma koduyla çizer.
-      // Aynı işler tek kayıtta adetle birleştirilir.
-      function groupJobs(jobs) {
-        const groups = [], idx = new Map();
-        jobs.forEach(job => {
-          let key; try { key = JSON.stringify(job); } catch (e) { key = Math.random() + ''; }
-          if (idx.has(key)) groups[idx.get(key)].n++;
-          else { idx.set(key, groups.length); groups.push({ job: JSON.parse(key), n: 1 }); }
-        });
-        return groups;
-      }
-      // Yedek yol: PC veriyi çizemezse etiketler telefonda PNG'ye çevrilip gönderilir
-      async function sendPngJob(jobId) {
-        const j = remote.jobs[jobId];
-        const pages = await renderJobsToImages(j.jobs);
-        return wsSend({ t: 'print', jobId, mode: 'png', w: j.w, h: j.h, title: j.title, from: deviceName(), count: j.count, pages });
-      }
       let pcSendBusy = false;
       async function sendToPcPrinter(jobsOverride) {
         if (remote.role === 'printer') { state.remote.activePrintJobs = null; localPrintNow(); return; } // yazıcı PC'nin kendisi: direkt bas
@@ -3723,11 +3690,10 @@ EDİNİZ</textarea>
         const title = jobTitleFor(jobs) + (jobs.length > 1 ? ` (+${jobs.length - 1})` : '');
         showToast(`${jobs.length} etiket hazırlanıp PC'ye gönderiliyor…`, 'info');
         try {
+          const pages = await renderJobsToImages(jobs);
           const jobId = 'j_' + Date.now().toString(36) + '_' + Math.random().toString(36).slice(2, 7);
-          remote.jobs[jobId] = { title, count: jobs.length, at: Date.now(), done: false, jobs, w: state.labelW, h: state.labelH };
-          let ok;
-          if (FORCE_PNG) ok = await sendPngJob(jobId);
-          else ok = wsSend({ t: 'print', jobId, mode: 'data', w: state.labelW, h: state.labelH, title, from: deviceName(), count: jobs.length, groups: groupJobs(jobs) });
+          remote.jobs[jobId] = { title, count: jobs.length, at: Date.now(), done: false };
+          const ok = wsSend({ t: 'print', jobId, w: state.labelW, h: state.labelH, title, from: deviceName(), count: jobs.length, pages });
           if (!ok) throw new Error('bağlantı yok');
           pushLog('clientLog', { id: jobId, title, dir: `${jobs.length} etiket → PC`, text: 'Gönderildi…', state: 'wait' });
           setTimeout(() => {
@@ -3747,10 +3713,7 @@ EDİNİZ</textarea>
         else if (m.t === 'ack') {
           if (j) j.done = true;
           if (m.ok) { updateClientLog(m.jobId, `✓ Basıldı (${m.printed || ''})`, 'ok'); showToast(`✓ PC yazıcıdan çıktı: ${m.printed || ''} etiket`, 'success'); }
-          else if (m.code === 'render' && j && j.jobs && !j.pngTried) {
-            j.pngTried = true; j.done = false; updateClientLog(m.jobId, 'Yedek (PNG) yöntemiyle yeniden gönderiliyor…', 'wait');
-            sendPngJob(m.jobId).catch(() => { updateClientLog(m.jobId, 'Hata', 'err'); });
-          } else { updateClientLog(m.jobId, 'Hata', 'err'); showToast('PC yazıcı hatası: ' + (m.error || 'bilinmiyor'), 'error'); }
+          else { updateClientLog(m.jobId, 'Hata', 'err'); showToast('PC yazıcı hatası: ' + (m.error || 'bilinmiyor'), 'error'); }
         }
       }
       // ---------------- PC YAZICI TARAFI: GELEN İŞİ BAS ----------------
@@ -3765,46 +3728,16 @@ EDİNİZ</textarea>
         if (!m) return;
         remote.printing = true;
         try {
-          const n = (m.mode === 'png' || !m.groups) ? await printRemoteImages(m) : await printRemoteData(m);
+          const n = await printRemoteImages(m);
           wsSend({ t: 'ack', jobId: m.jobId, ok: true, printed: n });
           pushLog('hostLog', { title: m.title || 'Etiket', dir: `${m.from || 'Telefon'} → bu PC`, text: `✓ ${n} etiket basıldı`, state: 'ok' });
         } catch (e) {
           console.error(e);
-          wsSend({ t: 'ack', jobId: m.jobId, ok: false, error: String(e && e.message || e), code: e && e.code || '' });
+          wsSend({ t: 'ack', jobId: m.jobId, ok: false, error: String(e && e.message || e) });
           pushLog('hostLog', { title: m.title || 'Etiket', dir: `${m.from || 'Telefon'} → bu PC`, text: 'Hata', state: 'err' });
         }
         remote.printing = false;
         setTimeout(processRemotePrintQueue, 400);
-      }
-      // PC tarafı: gelen etiket VERİSİNİ yerel yazdırmayla aynı kod yolundan (populatePrintArea -> buildLabelNodeForJob) çizip basar
-      async function printRemoteData(m) {
-        const w = Math.max(10, Math.min(300, Number(m.w) || state.labelW));
-        const h = Math.max(10, Math.min(300, Number(m.h) || state.labelH));
-        const jobs = [];
-        (m.groups || []).forEach(g => {
-          const cnt = Math.max(1, Math.min(1000, parseInt(g.n, 10) || 1));
-          for (let k = 0; k < cnt && jobs.length < 3000; k++) jobs.push(g.job);
-        });
-        if (!jobs.length) throw new Error('Boş iş');
-        const prevW = state.labelW, prevH = state.labelH, origTitle = document.title;
-        let count = 0;
-        try {
-          updateLabelDimensions(w, h, false);
-          state.remote.activePrintJobs = jobs;
-          try { count = populatePrintArea(); } catch (e) { const er = new Error('Etiket çizilemedi: ' + (e && e.message || e)); er.code = 'render'; throw er; }
-          if (!count) { const er = new Error('Etiket çizilemedi'); er.code = 'render'; throw er; }
-          try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); } catch (e) {}
-          document.title = '';
-          await new Promise(r => setTimeout(r, 120));
-          window.print(); // --kiosk-printing ile onaysız/sessiz basar
-          await new Promise(r => setTimeout(r, 500));
-        } finally {
-          document.title = origTitle;
-          state.remote.activePrintJobs = null;
-          const area = document.getElementById('print-area'); if (area) area.innerHTML = '';
-          updateLabelDimensions(prevW, prevH, false);
-        }
-        return count;
       }
       async function printRemoteImages(m) {
         const w = Math.max(10, Math.min(300, Number(m.w) || state.labelW));
@@ -3848,27 +3781,9 @@ EDİNİZ</textarea>
         }
         return total;
       }
-      // Sunucu tarafı (Windows yazdırma ajanı) için: etiket verisini print-area'ya çizer, YAZDIRMAZ. Çağıran sayfa görüntüsünü alır.
-      window.__erdRenderData = async function (m) {
-        const w = Math.max(10, Math.min(300, Number(m.w) || state.labelW));
-        const h = Math.max(10, Math.min(300, Number(m.h) || state.labelH));
-        const jobs = [];
-        (m.groups || []).forEach(g => {
-          const cnt = Math.max(1, Math.min(1000, parseInt(g.n, 10) || 1));
-          for (let k = 0; k < cnt && jobs.length < 3000; k++) jobs.push(g.job);
-        });
-        if (!jobs.length) throw new Error('Boş iş');
-        updateLabelDimensions(w, h, false);
-        state.remote.activePrintJobs = jobs;
-        const count = populatePrintArea();
-        try { if (document.fonts && document.fonts.ready) await Promise.race([document.fonts.ready, new Promise(r => setTimeout(r, 3000))]); } catch (e) {}
-        await new Promise(r => setTimeout(r, 150));
-        return count;
-      };
-      window.__erdRenderClear = function () { state.remote.activePrintJobs = null; const a = document.getElementById('print-area'); if (a) a.innerHTML = ''; };
       // ---------------- .BAT BAŞLATICI ----------------
       function buildPrinterBat(url) {
-        const printerUrl = url + (url.includes('?') ? '&' : '?') + 'yazici=1&kiosk=1&pin=' + SITE_ACCESS_PIN;
+        const printerUrl = url + (url.includes('?') ? '&' : '?') + 'yazici=1&pin=' + SITE_ACCESS_PIN;
         const L = [
           '@echo off',
           'title ERD PC Yazici',
